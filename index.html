@@ -1083,13 +1083,22 @@
          ========================================================= -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         /* =========================================================
-           1. DUAL-LAYER PERSISTENT STORAGE (localStorage + Firestore)
+           1. DUAL-LAYER PERSISTENT STORAGE (Firestore + localStorage)
            ========================================================= */
         const LOCAL_STORAGE_KEY = 'classflow_hub_state_v1';
+        const FIREBASE_CONFIG = {
+            apiKey: "AIzaSyDU7gg3acNZ6ElXkHdr0BXqy_3V8B6xmXg",
+            authDomain: "school-workflow-8bf08.firebaseapp.com",
+            projectId: "school-workflow-8bf08",
+            storageBucket: "school-workflow-8bf08.firebasestorage.app",
+            messagingSenderId: "584388946852",
+            appId: "1:584388946852:web:94ba107bafafcbbc866f31",
+            measurementId: "G-VTJL391X67"
+        };
 
         function readLocalBackup() {
             try {
@@ -1140,7 +1149,6 @@
 
         let db = null;
         let auth = null;
-        let currentUser = null;
         let memoryDocRef = null;
         let isApplyingRemote = false;
 
@@ -1156,8 +1164,8 @@
             );
         }
 
-        async function saveAllState() {
-            const snapshotPayload = {
+        function buildSnapshotPayload() {
+            return {
                 activeTab: state.activeTab,
                 theme: state.theme,
                 filter: state.filter,
@@ -1166,35 +1174,114 @@
                 classes: state.classes,
                 mcNotes: state.mcNotes,
                 mcLog: state.mcLog,
-                mcSelectedTopics: state.mcSelectedTopics,
-                updatedAt: Date.now()
+                mcSelectedTopics: state.mcSelectedTopics
             };
+        }
+
+        function applyCloudPayload(data) {
+            if (!data) return;
+            isApplyingRemote = true;
+            try {
+                if (['board', 'calendar', 'mathcraft'].includes(data.activeTab)) state.activeTab = data.activeTab;
+                if (['space', 'notebook', 'modern'].includes(data.theme)) state.theme = data.theme;
+                if (['all', 'due-soon', 'completed'].includes(data.filter)) state.filter = data.filter;
+                if (typeof data.sortByDue === 'boolean') state.sortByDue = data.sortByDue;
+                if (data.selectedColor) state.selectedColor = data.selectedColor;
+                if (Array.isArray(data.classes)) {
+                    state.classes = data.classes;
+                } else if (typeof data.classesJson === 'string') {
+                    const parsed = JSON.parse(data.classesJson);
+                    if (Array.isArray(parsed)) state.classes = parsed;
+                }
+                if (typeof data.mcNotes === 'string') {
+                    state.mcNotes = data.mcNotes;
+                    const notesEl = document.getElementById('mc-notes');
+                    if (notesEl && notesEl.value !== state.mcNotes) notesEl.value = state.mcNotes;
+                }
+                if (Array.isArray(data.mcLog)) {
+                    state.mcLog = data.mcLog;
+                    if (window.MC) window.MC.renderLog();
+                } else if (typeof data.mcLogJson === 'string') {
+                    const parsedLog = JSON.parse(data.mcLogJson);
+                    if (Array.isArray(parsedLog)) {
+                        state.mcLog = parsedLog;
+                        if (window.MC) window.MC.renderLog();
+                    }
+                }
+                if (Array.isArray(data.mcSelectedTopics)) {
+                    state.mcSelectedTopics = data.mcSelectedTopics;
+                    if (window.MC) window.MC.applySavedTopics(data.mcSelectedTopics);
+                } else if (typeof data.mcSelectedTopicsJson === 'string') {
+                    const parsedTopics = JSON.parse(data.mcSelectedTopicsJson);
+                    if (Array.isArray(parsedTopics) && window.MC) {
+                        state.mcSelectedTopics = parsedTopics;
+                        window.MC.applySavedTopics(parsedTopics);
+                    }
+                }
+                writeLocalBackup(buildSnapshotPayload());
+                renderAllViews();
+            } finally {
+                isApplyingRemote = false;
+            }
+        }
+
+        async function saveAllState() {
+            const snapshotPayload = buildSnapshotPayload();
 
             // 1. Always mirror immediately to localStorage
             writeLocalBackup(snapshotPayload);
 
-            // 2. Also persist to Cloud Memory Bank if authenticated
-            if (isApplyingRemote || !currentUser || !memoryDocRef) {
+            // 2. Also persist to Firebase Cloud Firestore document schoolWorkflow/myBoard
+            if (isApplyingRemote || !memoryDocRef) {
                 updateSyncStatus('saved', 'Saved');
                 return;
             }
             try {
                 updateSyncStatus('saving', 'Saving...');
                 await setDoc(memoryDocRef, {
-                    activeTab: state.activeTab,
-                    theme: state.theme,
-                    filter: state.filter,
-                    sortByDue: state.sortByDue,
-                    selectedColor: state.selectedColor,
-                    classesJson: JSON.stringify(state.classes),
-                    mcNotes: state.mcNotes,
-                    mcLogJson: JSON.stringify(state.mcLog),
-                    mcSelectedTopicsJson: JSON.stringify(state.mcSelectedTopics),
+                    ...snapshotPayload,
                     updatedAt: Date.now()
                 }, { merge: true });
-                updateSyncStatus('saved', 'Saved');
+                updateSyncStatus('saved', 'Cloud Saved');
             } catch (err) {
-                console.error('Cloud save error:', err);
+                console.error('Firestore save error:', err);
+                updateSyncStatus('saved', 'Saved Locally');
+            }
+        }
+
+        async function initMemoryBank() {
+            try {
+                const app = initializeApp(FIREBASE_CONFIG);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                memoryDocRef = doc(db, "schoolWorkflow", "myBoard");
+
+                updateSyncStatus('saving', 'Syncing...');
+                try {
+                    await signInAnonymously(auth);
+                } catch (authErr) {
+                    // Anonymous auth is optional if Firestore rules allow direct read/write
+                    console.warn('Anonymous auth note:', authErr);
+                }
+
+                const initialSnap = await getDoc(memoryDocRef);
+                if (initialSnap.exists()) {
+                    applyCloudPayload(initialSnap.data());
+                } else if (state.classes.length > 0 || state.mcNotes || state.mcLog.length > 0) {
+                    await saveAllState();
+                }
+
+                onSnapshot(memoryDocRef, (snap) => {
+                    if (snap.exists()) {
+                        applyCloudPayload(snap.data());
+                    }
+                    updateSyncStatus('saved', 'Cloud Synced');
+                }, (error) => {
+                    console.error('Firestore listener error:', error);
+                    updateSyncStatus('saved', 'Saved Locally');
+                });
+            } catch (err) {
+                console.error('Firestore init error:', err);
                 updateSyncStatus('saved', 'Saved Locally');
             }
         }
