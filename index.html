@@ -2483,7 +2483,7 @@
                     return Q(20, {
                         p: `Selected values of a function f are shown below. Which statement best describes f?`,
                         eq: `<table class="t"><tr><th>x</th>${xs.map(x => `<td>${x}</td>`).join('')}</tr><tr><th>f(x)</th>${fs.map(x => `<td>${x}</td>`).join('')}</tr></table>`,
-                        ch: lg ? L : E, bad: lg ? [E, 'Exponential growth, because inputs change multiplicatively while outputs change additively.', 'Logarithmic growth, because inputs change additively while outputs change multiplicatively.'] : [L, 'Logarithmic growth, because inputs change additively while outputs change multiplicatively.', 'Exponential growth, because inputs change additively while outputs change multiplicatively.'],
+                        ch: lg ? L : E, bad: lg ? [E, 'Exponential growth, because inputs change multiplicatively while outputs change additively.', 'Logarithmic growth, because inputs change additively while outputs change multiplicatively.'] : [L, 'Logarithmic growth, because inputs change additively while outputs change multiplicatively.', 'Exponential growth, because inputs change multiplicatively while outputs change additively.'],
                         canon: lg ? 'Logarithmic growth' : 'Exponential growth', fn: t => { t = t.toLowerCase(); return lg ? /log/.test(t) && !/exp/.test(t) : /exp/.test(t) && !/log/.test(t); },
                         h: lg ? [`x goes 2 → 4 → 8 → 16: it is multiplied by 2 each time.`, `f(x) goes ${fs.join(' → ')}: it adds ${s} each time.`] : [`x goes 1 → 2 → 3 → 4: it adds 1 each time.`, `f(x) goes ${fs.join(' → ')}: it is multiplied by ${r} each time.`],
                         s: lg ? [`Inputs change multiplicatively (ratio 2).`, `Outputs change additively (+${s}).`, `Equal ratios in x with equal differences in f(x) means logarithmic growth.`] : [`Inputs change additively (+1).`, `Outputs change multiplicatively (×${r}).`, `Equal differences in x with equal ratios in f(x) means exponential growth.`]
@@ -2896,17 +2896,20 @@
             lastCloudUpdatedAt = Number(remote.updatedAt) || Date.now();
             isSyncingFromCloud = true;
             try {
-                localStorage.setItem(LOCAL_KEY, JSON.stringify(d));
-                if (typeof d.mcNotes === "string") {
-                    const notesEl = document.getElementById("mc-notes");
-                    if (notesEl) notesEl.value = d.mcNotes;
+                const previousRaw = localStorage.getItem(LOCAL_KEY);
+                const nextRaw = JSON.stringify(d);
+                localStorage.setItem(LOCAL_KEY, nextRaw);
+
+                const hasData = (Array.isArray(d.classes) && d.classes.length > 0) ||
+                    (typeof d.mcNotes === "string" && d.mcNotes.length > 0) ||
+                    (Array.isArray(d.mcLog) && d.mcLog.length > 0);
+
+                if (hasData && previousRaw !== nextRaw && !sessionStorage.getItem("cf_cloud_reloaded")) {
+                    sessionStorage.setItem("cf_cloud_reloaded", "1");
+                    window.location.reload();
+                    return true;
                 }
-                if (Array.isArray(d.mcSelectedTopics) && d.mcSelectedTopics.length && window.MC?.applySavedTopics) {
-                    window.MC.applySavedTopics(d.mcSelectedTopics);
-                }
-                if (window.MC?.renderLog) {
-                    window.MC.renderLog();
-                }
+                sessionStorage.removeItem("cf_cloud_reloaded");
                 return true;
             } finally {
                 isSyncingFromCloud = false;
