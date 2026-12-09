@@ -2483,7 +2483,7 @@
                     return Q(20, {
                         p: `Selected values of a function f are shown below. Which statement best describes f?`,
                         eq: `<table class="t"><tr><th>x</th>${xs.map(x => `<td>${x}</td>`).join('')}</tr><tr><th>f(x)</th>${fs.map(x => `<td>${x}</td>`).join('')}</tr></table>`,
-                        ch: lg ? L : E, bad: lg ? [E, 'Exponential growth, because inputs change multiplicatively while outputs change additively.', 'Logarithmic growth, because inputs change additively while outputs change multiplicatively.'] : [L, 'Logarithmic growth, because inputs change additively while outputs change multiplicatively.', 'Exponential growth, because inputs change multiplicatively while outputs change additively.'],
+                        ch: lg ? L : E, bad: lg ? [E, 'Exponential growth, because inputs change multiplicatively while outputs change additively.', 'Logarithmic growth, because inputs change additively while outputs change multiplicatively.'] : [L, 'Logarithmic growth, because inputs change additively while outputs change multiplicatively.', 'Exponential growth, because inputs change additively while outputs change multiplicatively.'],
                         canon: lg ? 'Logarithmic growth' : 'Exponential growth', fn: t => { t = t.toLowerCase(); return lg ? /log/.test(t) && !/exp/.test(t) : /exp/.test(t) && !/log/.test(t); },
                         h: lg ? [`x goes 2 → 4 → 8 → 16: it is multiplied by 2 each time.`, `f(x) goes ${fs.join(' → ')}: it adds ${s} each time.`] : [`x goes 1 → 2 → 3 → 4: it adds 1 each time.`, `f(x) goes ${fs.join(' → ')}: it is multiplied by ${r} each time.`],
                         s: lg ? [`Inputs change multiplicatively (ratio 2).`, `Outputs change additively (+${s}).`, `Equal ratios in x with equal differences in f(x) means logarithmic growth.`] : [`Inputs change additively (+1).`, `Outputs change multiplicatively (×${r}).`, `Equal differences in x with equal ratios in f(x) means exponential growth.`]
@@ -2831,39 +2831,131 @@
             initMemoryBank();
         });
     </script>
-</body>
-    <!-- your existing scripts or closing elements -->
-  <script>
-    // your existing code
-  </script>
 
-  <!-- PASTE FIREBASE MODULE SCRIPT RIGHT HERE -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    <!-- =========================================================
+         FIREBASE FIRESTORE SYNC FOR school-workflow-8bf08
+         ========================================================= -->
+    <script type="module">
+        import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyDU7gg3acNZ6ElXkHdr0BXqy_3V8B6xmXg",
-      authDomain: "school-workflow-8bf08.firebaseapp.com",
-      projectId: "school-workflow-8bf08",
-      storageBucket: "school-workflow-8bf08.firebasestorage.app",
-      messagingSenderId: "584388946852",
-      appId: "1:584388946852:web:94ba107bafafcbbc866f31",
-      measurementId: "G-VTJL391X67"
-    };
+        const firebaseConfig = {
+            apiKey: "AIzaSyDU7gg3acNZ6ElXkHdr0BXqy_3V8B6xmXg",
+            authDomain: "school-workflow-8bf08.firebaseapp.com",
+            projectId: "school-workflow-8bf08",
+            storageBucket: "school-workflow-8bf08.firebasestorage.app",
+            messagingSenderId: "584388946852",
+            appId: "1:584388946852:web:94ba107bafafcbbc866f31",
+            measurementId: "G-VTJL391X67"
+        };
 
-    const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-    const boardDocRef = doc(db, "schoolWorkflow", "myBoard");
+        const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const boardDocRef = doc(db, "schoolWorkflow", "myBoard");
+        const LOCAL_KEY = "classflow_hub_state_v1";
 
-    window.saveBoardToCloud = async function(data) {
-      await setDoc(boardDocRef, { updatedAt: Date.now(), data }, { merge: true });
-    };
+        let isSyncingFromCloud = false;
+        let lastCloudUpdatedAt = 0;
 
-    window.loadBoardFromCloud = async function() {
-      const snap = await getDoc(boardDocRef);
-      return snap.exists() ? snap.data().data : null;
-    };
-  </script>
+        function setSyncPill(text, tone) {
+            const dot = document.getElementById("sync-dot");
+            const label = document.getElementById("sync-label");
+            if (!dot || !label) return;
+            label.textContent = text;
+            dot.className = "w-2 h-2 rounded-full " + (
+                tone === "syncing" ? "bg-amber-400 animate-ping" :
+                tone === "error" ? "bg-rose-400" :
+                "bg-emerald-400"
+            );
+        }
+
+        window.saveBoardToCloud = async function (payload) {
+            await setDoc(boardDocRef, {
+                updatedAt: Date.now(),
+                payload
+            }, { merge: true });
+        };
+
+        window.loadBoardFromCloud = async function () {
+            const snap = await getDoc(boardDocRef);
+            return snap.exists() ? snap.data() : null;
+        };
+
+        function readCurrentLocalSnapshot() {
+            try {
+                const raw = localStorage.getItem(LOCAL_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function applyCloudPayloadToLocal(remote) {
+            const d = remote?.payload;
+            if (!d || typeof d !== "object") return false;
+            lastCloudUpdatedAt = Number(remote.updatedAt) || Date.now();
+            isSyncingFromCloud = true;
+            try {
+                localStorage.setItem(LOCAL_KEY, JSON.stringify(d));
+                if (typeof d.mcNotes === "string") {
+                    const notesEl = document.getElementById("mc-notes");
+                    if (notesEl) notesEl.value = d.mcNotes;
+                }
+                if (Array.isArray(d.mcSelectedTopics) && d.mcSelectedTopics.length && window.MC?.applySavedTopics) {
+                    window.MC.applySavedTopics(d.mcSelectedTopics);
+                }
+                if (window.MC?.renderLog) {
+                    window.MC.renderLog();
+                }
+                return true;
+            } finally {
+                isSyncingFromCloud = false;
+            }
+        }
+
+        async function syncOnLoad() {
+            setSyncPill("Syncing...", "syncing");
+            try {
+                const remote = await window.loadBoardFromCloud();
+                const localSnap = readCurrentLocalSnapshot();
+                const localUpdated = Number(localSnap?.updatedAt) || 0;
+                const remoteUpdated = Number(remote?.updatedAt) || 0;
+
+                if (remote?.payload && remoteUpdated >= localUpdated) {
+                    applyCloudPayloadToLocal(remote);
+                    setSyncPill("Cloud Synced", "ok");
+                } else if (localSnap) {
+                    await window.saveBoardToCloud(localSnap);
+                    setSyncPill("Cloud Synced", "ok");
+                } else {
+                    setSyncPill("Cloud Ready", "ok");
+                }
+            } catch (err) {
+                console.warn("Firestore sync notice:", err);
+                setSyncPill("Saved Locally", "error");
+            }
+        }
+
+        window.addEventListener("DOMContentLoaded", () => {
+            const originalSetItem = localStorage.setItem.bind(localStorage);
+            localStorage.setItem = function (key, value) {
+                originalSetItem(key, value);
+                if (key === LOCAL_KEY && !isSyncingFromCloud) {
+                    try {
+                        const parsed = JSON.parse(value);
+                        setSyncPill("Syncing...", "syncing");
+                        window.saveBoardToCloud(parsed)
+                            .then(() => setSyncPill("Cloud Synced", "ok"))
+                            .catch((err) => {
+                                console.warn("Cloud write notice:", err);
+                                setSyncPill("Saved Locally", "error");
+                            });
+                    } catch (_) {}
+                }
+            };
+
+            syncOnLoad();
+        });
+    </script>
 </body>
 </html>
