@@ -2921,13 +2921,13 @@
             try {
                 const remote = await window.loadBoardFromCloud();
                 const localSnap = readCurrentLocalSnapshot();
-                const localUpdated = Number(localSnap?.updatedAt) || 0;
-                const remoteUpdated = Number(remote?.updatedAt) || 0;
+                const remoteHasClasses = Array.isArray(remote?.payload?.classes) && remote.payload.classes.length > 0;
+                const localHasClasses = Array.isArray(localSnap?.classes) && localSnap.classes.length > 0;
 
-                if (remote?.payload && remoteUpdated >= localUpdated) {
+                if (remote?.payload && (remoteHasClasses || !localHasClasses)) {
                     applyCloudPayloadToLocal(remote);
                     setSyncPill("Cloud Synced", "ok");
-                } else if (localSnap) {
+                } else if (localSnap && localHasClasses) {
                     await window.saveBoardToCloud(localSnap);
                     setSyncPill("Cloud Synced", "ok");
                 } else {
