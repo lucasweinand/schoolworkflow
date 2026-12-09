@@ -2832,4 +2832,38 @@
         });
     </script>
 </body>
+    <!-- your existing scripts or closing elements -->
+  <script>
+    // your existing code
+  </script>
+
+  <!-- PASTE FIREBASE MODULE SCRIPT RIGHT HERE -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDU7gg3acNZ6ElXkHdr0BXqy_3V8B6xmXg",
+      authDomain: "school-workflow-8bf08.firebaseapp.com",
+      projectId: "school-workflow-8bf08",
+      storageBucket: "school-workflow-8bf08.firebasestorage.app",
+      messagingSenderId: "584388946852",
+      appId: "1:584388946852:web:94ba107bafafcbbc866f31",
+      measurementId: "G-VTJL391X67"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const boardDocRef = doc(db, "schoolWorkflow", "myBoard");
+
+    window.saveBoardToCloud = async function(data) {
+      await setDoc(boardDocRef, { updatedAt: Date.now(), data }, { merge: true });
+    };
+
+    window.loadBoardFromCloud = async function() {
+      const snap = await getDoc(boardDocRef);
+      return snap.exists() ? snap.data().data : null;
+    };
+  </script>
+</body>
 </html>
