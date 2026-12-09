@@ -1,0 +1,2835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>ClassFlow Hub — Classes, Calendar & AP Precalculus Studio</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Patrick Hand -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        hand: ['Patrick Hand', 'cursive'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* =========================================================
+           GLOBAL THEME TOKENS (Adapts Space Cosmos, Notebook, Light)
+           ========================================================= */
+        :root {
+            --mc-bg: #060918;
+            --mc-card: rgba(15, 23, 42, 0.84);
+            --mc-card-solid: #0f172a;
+            --mc-tx: #f1f5f9;
+            --mc-mu: #94a3b8;
+            --mc-bd: rgba(99, 102, 241, 0.32);
+            --mc-ac: #818cf8;
+            --mc-ac2: rgba(99, 102, 241, 0.22);
+            --mc-ok: #34d399;
+            --mc-okb: rgba(16, 185, 129, 0.16);
+            --mc-bad: #fb7185;
+            --mc-badb: rgba(244, 63, 94, 0.16);
+            --mc-warn: #fcd34d;
+            --mc-warnb: rgba(245, 158, 11, 0.16);
+            --mc-in: rgba(2, 6, 23, 0.78);
+            color-scheme: dark;
+        }
+
+        body.theme-notebook,
+        body.theme-modern {
+            --mc-bg: #f8fafc;
+            --mc-card: rgba(255, 255, 255, 0.96);
+            --mc-card-solid: #ffffff;
+            --mc-tx: #18181b;
+            --mc-mu: #64748b;
+            --mc-bd: #cbd5e1;
+            --mc-ac: #4f46e5;
+            --mc-ac2: #eef2ff;
+            --mc-ok: #047857;
+            --mc-okb: #e7f7ef;
+            --mc-bad: #be123c;
+            --mc-badb: #fdecef;
+            --mc-warn: #92400e;
+            --mc-warnb: #fef3c7;
+            --mc-in: #f1f5f9;
+            color-scheme: light;
+        }
+
+        /* Custom scrollbar for horizontal board */
+        .board-scroll::-webkit-scrollbar {
+            height: 10px;
+        }
+        .board-scroll::-webkit-scrollbar-track {
+            background: rgba(148, 163, 184, 0.15);
+            border-radius: 9999px;
+        }
+        .board-scroll::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.35);
+            border-radius: 9999px;
+        }
+        .board-scroll::-webkit-scrollbar-thumb:hover {
+            background: rgba(100, 116, 139, 0.55);
+        }
+
+        /* Notebook Paper Theme Background */
+        .theme-notebook {
+            background-color: #fdfcf8;
+            background-image:
+                linear-gradient(90deg, transparent 47px, #f87171 47px, #f87171 49px, transparent 49px),
+                linear-gradient(#bae6fd 1px, transparent 1px);
+            background-size: 100% 100%, 100% 32px;
+            background-attachment: local;
+        }
+
+        /* Modern Clean Theme Background */
+        .theme-modern {
+            background-color: #f1f5f9;
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+
+        /* Deep Space Cosmos Theme Background */
+        .theme-space {
+            background-color: #060918;
+            background-image:
+                radial-gradient(ellipse at 18% 18%, rgba(99, 102, 241, 0.24) 0%, transparent 48%),
+                radial-gradient(ellipse at 82% 24%, rgba(168, 85, 247, 0.20) 0%, transparent 45%),
+                radial-gradient(ellipse at 50% 88%, rgba(14, 165, 233, 0.16) 0%, transparent 55%),
+                radial-gradient(1.5px 1.5px at 24px 36px, rgba(255,255,255,0.85), transparent),
+                radial-gradient(1px 1px at 96px 140px, rgba(186,230,253,0.75), transparent),
+                radial-gradient(2px 2px at 190px 72px, rgba(255,255,255,0.9), transparent),
+                radial-gradient(1px 1px at 260px 210px, rgba(221,214,254,0.7), transparent),
+                radial-gradient(1.5px 1.5px at 340px 110px, rgba(255,255,255,0.8), transparent);
+            background-size: 100% 100%, 100% 100%, 100% 100%, 380px 260px, 380px 260px, 380px 260px, 380px 260px, 380px 260px;
+            background-attachment: fixed;
+        }
+
+        @keyframes twinkleSlow {
+            0%, 100% { opacity: 0.35; transform: scale(0.95); }
+            50% { opacity: 1; transform: scale(1.15); }
+        }
+        .star-twinkle {
+            animation: twinkleSlow var(--dur, 4s) ease-in-out infinite;
+            animation-delay: var(--delay, 0s);
+        }
+
+        /* Wavy connector animation */
+        @keyframes dashFlow {
+            to { stroke-dashoffset: -24; }
+        }
+        .wavy-line {
+            transition: stroke 0.3s ease, filter 0.3s ease;
+        }
+        .connector-group:hover .wavy-line {
+            stroke-dasharray: 6 6;
+            animation: dashFlow 1s linear infinite;
+        }
+
+        /* Smooth card entrance */
+        @keyframes popIn {
+            0% { opacity: 0; transform: translateY(8px) scale(0.98); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-pop-in {
+            animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* =========================================================
+           MATHCRAFT SCOPED STYLES (Themed via --mc-* variables)
+           ========================================================= */
+        #view-mathcraft {
+            color: var(--mc-tx);
+            font-size: 15px;
+            line-height: 1.55;
+        }
+        #view-mathcraft .mc-wrap {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 20px 16px 48px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        #view-mathcraft .mc-subbar {
+            background: var(--mc-card);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--mc-bd);
+            border-radius: 16px;
+            padding: 12px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 6px 24px rgba(2, 6, 23, 0.14);
+        }
+        #view-mathcraft .mc-ctl {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+        #view-mathcraft .mc-seg {
+            display: inline-flex;
+            background: var(--mc-in);
+            border: 1px solid var(--mc-bd);
+            border-radius: 10px;
+            padding: 2px;
+        }
+        #view-mathcraft .mc-seg button {
+            border: 0;
+            background: none;
+            padding: 5px 11px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--mc-mu);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        #view-mathcraft .mc-seg button[aria-pressed="true"] {
+            background: var(--mc-ac);
+            color: #fff;
+            box-shadow: 0 1px 4px rgba(0,0,0,.2);
+        }
+        #view-mathcraft .mc-stat {
+            font-size: 13px;
+            color: var(--mc-mu);
+            padding: 0 4px;
+        }
+        #view-mathcraft .mc-stat b {
+            color: var(--mc-tx);
+            font-variant-numeric: tabular-nums;
+        }
+        #view-mathcraft .mc-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--mc-bd);
+            background: var(--mc-card-solid);
+            color: var(--mc-tx);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        #view-mathcraft .mc-btn:hover:not(:disabled) {
+            border-color: var(--mc-ac);
+        }
+        #view-mathcraft .mc-btn:disabled {
+            opacity: .45;
+            cursor: not-allowed;
+        }
+        #view-mathcraft .mc-btn.pri {
+            background: var(--mc-ac);
+            border-color: var(--mc-ac);
+            color: #fff;
+        }
+        #view-mathcraft .mc-btn.pri:hover:not(:disabled) {
+            filter: brightness(1.08);
+        }
+        #view-mathcraft .mc-btn.sm {
+            padding: 5px 10px;
+            font-size: 13px;
+        }
+        #view-mathcraft .mc-btn.warn {
+            background: var(--mc-warnb);
+            color: var(--mc-warn);
+            border-color: transparent;
+            padding: 5px 11px;
+            font-size: 13px;
+        }
+        #view-mathcraft .mc-link {
+            border: 0;
+            background: none;
+            color: var(--mc-ac);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        #view-mathcraft .mc-card {
+            background: var(--mc-card);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--mc-bd);
+            border-radius: 16px;
+            padding: 18px;
+            box-shadow: 0 8px 28px rgba(2, 6, 23, 0.12);
+        }
+        #view-mathcraft .mc-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+        }
+        #view-mathcraft .mc-bar small {
+            display: block;
+            color: var(--mc-mu);
+        }
+        #view-mathcraft .mc-sl {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+        }
+        #view-mathcraft .mc-sl input {
+            accent-color: var(--mc-ac);
+        }
+        #view-mathcraft .mc-mh {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        #view-mathcraft .mc-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        #view-mathcraft .mc-unit {
+            border: 1px solid var(--mc-bd);
+            border-radius: 12px;
+            padding: 12px;
+            background: var(--mc-in);
+        }
+        #view-mathcraft .mc-uh {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px;
+            font-size: 14px;
+        }
+        #view-mathcraft .mc-tp {
+            display: flex;
+            gap: 8px;
+            align-items: flex-start;
+            padding: 4px 2px;
+            font-size: 13.5px;
+            cursor: pointer;
+        }
+        #view-mathcraft .mc-tp input {
+            margin-top: 3px;
+            accent-color: var(--mc-ac);
+        }
+        #view-mathcraft .mc-enr {
+            font-style: normal;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .04em;
+            color: var(--mc-mu);
+            border: 1px solid var(--mc-bd);
+            border-radius: 5px;
+            padding: 0 5px;
+            margin-left: 4px;
+        }
+        #view-mathcraft .mc-wb {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 16px;
+            align-items: start;
+        }
+        #view-mathcraft .mc-col {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        #view-mathcraft .mc-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+        #view-mathcraft .mc-meta .mc-btn {
+            margin-left: auto;
+        }
+        #view-mathcraft .mc-pill {
+            font-size: 12px;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 99px;
+            background: var(--mc-ac2);
+            color: var(--mc-ac);
+        }
+        #view-mathcraft .mc-pill.soft {
+            background: var(--mc-in);
+            color: var(--mc-mu);
+            font-weight: 600;
+        }
+        #view-mathcraft .mc-prompt {
+            font-size: 16px;
+            margin: 0 0 14px;
+        }
+        #view-mathcraft .mc-eq {
+            background: var(--mc-in);
+            border: 1px solid var(--mc-bd);
+            border-radius: 12px;
+            padding: 18px 14px;
+            text-align: center;
+            font-size: 19px;
+            font-weight: 600;
+            overflow-x: auto;
+        }
+        #view-mathcraft .fr {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+            margin: 0 4px;
+            line-height: 1.2;
+            font-size: .92em;
+        }
+        #view-mathcraft .fr > span:first-child {
+            border-bottom: 1.5px solid currentColor;
+            padding: 0 5px 2px;
+        }
+        #view-mathcraft .fr > span:last-child {
+            padding: 2px 5px 0;
+        }
+        #view-mathcraft table.t {
+            margin: 0 auto;
+            border-collapse: collapse;
+            font-size: 15px;
+        }
+        #view-mathcraft .t th,
+        #view-mathcraft .t td {
+            border: 1px solid var(--mc-bd);
+            padding: 6px 14px;
+        }
+        #view-mathcraft .mc-hs {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        #view-mathcraft .mc-hint {
+            background: var(--mc-warnb);
+            color: var(--mc-tx);
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 14px;
+        }
+        #view-mathcraft .mc-hint b {
+            color: var(--mc-warn);
+            margin-right: 6px;
+        }
+        #view-mathcraft .mc-lab {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 10px;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            color: var(--mc-mu);
+        }
+        #view-mathcraft .mc-lab small {
+            text-transform: none;
+            letter-spacing: 0;
+            font-weight: 500;
+        }
+        #view-mathcraft .mc-choices {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        #view-mathcraft .mc-opt {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            width: 100%;
+            text-align: left;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1.5px solid var(--mc-bd);
+            background: var(--mc-card-solid);
+            color: var(--mc-tx);
+            cursor: pointer;
+            font-size: 14.5px;
+            transition: all 0.15s ease;
+        }
+        #view-mathcraft .mc-opt:hover {
+            border-color: var(--mc-ac);
+        }
+        #view-mathcraft .mc-opt.sel {
+            border-color: var(--mc-ac);
+            background: var(--mc-ac2);
+        }
+        #view-mathcraft .mc-opt.ok {
+            border-color: var(--mc-ok);
+            background: var(--mc-okb);
+        }
+        #view-mathcraft .mc-opt.no {
+            border-color: var(--mc-bad);
+            background: var(--mc-badb);
+        }
+        #view-mathcraft .mc-opt i {
+            flex: none;
+            width: 26px;
+            height: 26px;
+            border-radius: 7px;
+            background: var(--mc-in);
+            display: grid;
+            place-items: center;
+            font: 700 12px ui-monospace, Menlo, monospace;
+            font-style: normal;
+        }
+        #view-mathcraft .mc-frq {
+            width: 100%;
+            padding: 11px 13px;
+            border-radius: 10px;
+            border: 1.5px solid var(--mc-bd);
+            background: var(--mc-in);
+            color: var(--mc-tx);
+            font: 15px ui-monospace, Menlo, Consolas, monospace;
+            margin-bottom: 8px;
+        }
+        #view-mathcraft .mc-frq:focus {
+            outline: none;
+            border-color: var(--mc-ac);
+        }
+        #view-mathcraft .mc-keys {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 14px;
+        }
+        #view-mathcraft .mc-keys button {
+            min-width: 38px;
+            padding: 6px 10px;
+            border-radius: 8px;
+            border: 1px solid var(--mc-bd);
+            background: var(--mc-card-solid);
+            color: var(--mc-tx);
+            cursor: pointer;
+            font-family: ui-monospace, Menlo, monospace;
+        }
+        #view-mathcraft .mc-keys button:hover {
+            border-color: var(--mc-ac);
+        }
+        #view-mathcraft .mc-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        #view-mathcraft .mc-grow {
+            flex: 1;
+        }
+        #view-mathcraft .mc-fb {
+            padding: 12px 14px;
+            border-radius: 10px;
+            margin-bottom: 14px;
+            font-size: 14px;
+        }
+        #view-mathcraft .mc-fb.y {
+            background: var(--mc-okb);
+            color: var(--mc-ok);
+        }
+        #view-mathcraft .mc-fb.n {
+            background: var(--mc-badb);
+            color: var(--mc-bad);
+        }
+        #view-mathcraft .mc-fb span {
+            color: var(--mc-tx);
+        }
+        #view-mathcraft .mc-step {
+            display: flex;
+            gap: 10px;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        #view-mathcraft .mc-step i {
+            flex: none;
+            font: 700 11px ui-monospace, monospace;
+            font-style: normal;
+            background: var(--mc-ac2);
+            color: var(--mc-ac);
+            border-radius: 5px;
+            padding: 1px 7px;
+            height: 20px;
+            margin-top: 2px;
+        }
+        #view-mathcraft .mc-sc {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        #view-mathcraft .mc-tile {
+            border: 1px solid var(--mc-bd);
+            border-radius: 12px;
+            padding: 8px 16px;
+            text-align: center;
+            background: var(--mc-in);
+        }
+        #view-mathcraft .mc-tile small {
+            display: block;
+            color: var(--mc-mu);
+            font-size: 12px;
+        }
+        #view-mathcraft .mc-tile b {
+            font: 700 20px ui-monospace, monospace;
+        }
+        #view-mathcraft .mc-rv {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 16px 0;
+        }
+        #view-mathcraft .mc-li {
+            border: 1px solid var(--mc-bd);
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 13.5px;
+            background: var(--mc-in);
+        }
+        #view-mathcraft .mc-li summary {
+            cursor: pointer;
+            margin-top: 6px;
+            color: var(--mc-ac);
+            font-weight: 600;
+        }
+        #view-mathcraft .mc-tag {
+            font-weight: 700;
+            font-size: 11px;
+            padding: 1px 7px;
+            border-radius: 6px;
+            float: right;
+        }
+        #view-mathcraft .mc-tag.y {
+            background: var(--mc-okb);
+            color: var(--mc-ok);
+        }
+        #view-mathcraft .mc-tag.n {
+            background: var(--mc-badb);
+            color: var(--mc-bad);
+        }
+        #view-mathcraft .mc-low {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        #view-mathcraft textarea {
+            width: 100%;
+            min-height: 115px;
+            resize: vertical;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--mc-bd);
+            background: var(--mc-in);
+            color: var(--mc-tx);
+            font: 14px inherit;
+        }
+        #view-mathcraft .mc-log {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 220px;
+            overflow-y: auto;
+            min-height: 0;
+        }
+        #view-mathcraft .mc-log .mc-li {
+            padding: 7px 10px;
+        }
+        @media (max-width: 860px) {
+            #view-mathcraft .mc-wb,
+            #view-mathcraft .mc-grid,
+            #view-mathcraft .mc-rv,
+            #view-mathcraft .mc-low {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-100 theme-space transition-colors duration-300 relative overflow-x-hidden" id="app-body">
+
+    <!-- Ambient Twinkling Starfield Layer (Visible in Space Theme) -->
+    <div id="starfield-layer" class="fixed inset-0 pointer-events-none z-0 overflow-hidden" aria-hidden="true"></div>
+
+    <!-- =========================================================
+         UNIFIED TOP NAVIGATION BAR
+         ========================================================= -->
+    <header id="app-header" class="sticky top-0 z-30 bg-slate-950/85 backdrop-blur-md border-b border-indigo-500/25 shadow-lg transition-colors duration-300">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3">
+            <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+
+                <!-- Left: Brand Identity + Primary App Tabs + Live Status -->
+                <div class="flex flex-wrap items-center justify-between sm:justify-start gap-3 sm:gap-4">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/30">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                                <circle cx="12" cy="12" r="5"/>
+                                <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-24 12 12)"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h1 id="brand-title" class="text-lg sm:text-xl font-bold tracking-tight text-white leading-tight">
+                                ClassFlow <span id="brand-accent" class="font-hand text-indigo-300 text-xl font-normal ml-0.5">Hub</span>
+                            </h1>
+                            <p id="brand-subtitle" class="text-[11px] text-slate-400 hidden sm:block">Classes, Calendar & AP Precalc Studio</p>
+                        </div>
+                    </div>
+
+                    <!-- Primary Workspace Navigation Tabs -->
+                    <nav id="workspace-nav" class="inline-flex rounded-xl bg-slate-900/95 p-1 border border-slate-700/80 shadow-inner" aria-label="Workspace tabs">
+                        <button type="button" data-tab="board" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 bg-indigo-600 text-white shadow-sm">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/>
+                            </svg>
+                            <span>Classes</span>
+                        </button>
+                        <button type="button" data-tab="calendar" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 text-slate-300 hover:text-white">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                            </svg>
+                            <span>Calendar</span>
+                        </button>
+                        <button type="button" data-tab="mathcraft" class="nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 text-slate-300 hover:text-white">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                            </svg>
+                            <span>MathCraft</span>
+                        </button>
+                    </nav>
+
+                    <!-- Live Summary & Save Status Pills -->
+                    <div class="flex items-center gap-2 text-xs font-medium">
+                        <span id="pill-pending" class="px-2.5 py-1 rounded-full bg-slate-900/90 text-indigo-200 border border-indigo-500/30 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+                            <span id="stat-pending">0</span> Pending
+                        </span>
+                        <span id="pill-due-soon" class="px-2.5 py-1 rounded-full bg-amber-950/70 text-amber-200 border border-amber-500/40 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                            <span id="stat-due-soon">0</span> Due Soon
+                        </span>
+                        <span id="pill-sync" class="px-2.5 py-1 rounded-full bg-emerald-950/70 text-emerald-200 border border-emerald-500/40 flex items-center gap-1.5" title="All classes, calendar events, notes & practice history save automatically">
+                            <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                            <span id="sync-label">Saved</span>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Right: Global & Context Controls -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- Board-specific Controls (Shown on Board & Calendar views) -->
+                    <div id="board-controls-cluster" class="flex flex-wrap items-center gap-2">
+                        <!-- Filter Pill Group -->
+                        <div id="filter-group-wrap" class="inline-flex rounded-xl bg-slate-900/90 p-1 border border-slate-700/80" role="group" aria-label="Filter assignments">
+                            <button type="button" data-filter="all" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-indigo-600 text-white shadow-sm">
+                                All
+                            </button>
+                            <button type="button" data-filter="due-soon" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white">
+                                Due Soon
+                            </button>
+                            <button type="button" data-filter="completed" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white">
+                                Done
+                            </button>
+                        </div>
+
+                        <!-- Sort Toggle -->
+                        <button type="button" id="sort-toggle-btn" title="Sort assignments inside each class" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-900/90 border border-slate-700/80 text-slate-200 hover:bg-slate-800 active:scale-95 transition flex items-center gap-1.5 shadow-xs">
+                            <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"/>
+                            </svg>
+                            <span id="sort-label">Sort: Due Date</span>
+                        </button>
+
+                        <!-- Clear All Button -->
+                        <button type="button" id="clear-sample-btn" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-900/90 border border-slate-700/80 text-rose-400 hover:bg-rose-950/60 hover:border-rose-500/40 active:scale-95 transition shadow-xs">
+                            Clear All
+                        </button>
+
+                        <!-- Primary "+ Add Class" CTA -->
+                        <button type="button" id="open-add-class-btn" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-indigo-500 to-purple-600 text-white hover:from-indigo-400 hover:to-purple-500 active:scale-95 transition flex items-center gap-1.5 shadow-md shadow-indigo-500/25">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                            </svg>
+                            <span>Add Class</span>
+                        </button>
+                    </div>
+
+                    <!-- Global Theme Switcher (Cycles Space Cosmos -> Notebook Paper -> Clean Light across ALL views) -->
+                    <button type="button" id="theme-toggle-btn" title="Cycle theme: Space Cosmos, Notebook Paper, Clean Light" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-900/90 border border-indigo-500/40 text-indigo-200 hover:bg-slate-800 active:scale-95 transition flex items-center gap-1.5 shadow-xs">
+                        <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                        </svg>
+                        <span id="theme-label">Space Cosmos</span>
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </header>
+
+    <!-- =========================================================
+         VIEW 1: CLASSFLOW BOARD (Classes & Due Dates)
+         ========================================================= -->
+    <div id="view-board" class="relative z-10 flex-1 flex flex-col">
+        <!-- Closest Due Dates / Up Next Spotlight Section -->
+        <section id="upcoming-spotlight" class="max-w-[1600px] w-full mx-auto px-4 sm:px-6 pt-5 pb-1">
+            <!-- Dynamically populated with nearest upcoming incomplete assignments -->
+        </section>
+
+        <!-- Main Horizontal Board Area -->
+        <main class="flex-1 flex flex-col overflow-hidden">
+            <div id="board-container" class="flex-1 overflow-x-auto overflow-y-auto board-scroll px-6 sm:px-12 py-6">
+                <div id="classes-row" class="inline-flex items-start min-w-full pb-10">
+                    <!-- Class Columns + Wavy Connectors are dynamically rendered here -->
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- =========================================================
+         VIEW 2: UNIFIED MONTHLY CALENDAR (Synced with Classes)
+         ========================================================= -->
+    <div id="view-calendar" class="hidden relative z-10 flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6">
+        <div id="calendar-shell" class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+            <!-- Left 2 Columns: Interactive Monthly Grid -->
+            <div id="calendar-grid-card" class="lg:col-span-2 rounded-2xl border p-4 sm:p-6 backdrop-blur-md transition-colors">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                    <div>
+                        <h2 id="cal-month-title" class="text-xl sm:text-2xl font-bold tracking-tight">December 2026</h2>
+                        <p id="cal-month-sub" class="text-xs opacity-75 mt-0.5">Click any date to inspect or add assignments</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="cal-prev-btn" class="px-3 py-1.5 rounded-xl border text-xs font-semibold transition">
+                            &larr; Prev
+                        </button>
+                        <button type="button" id="cal-today-btn" class="px-3 py-1.5 rounded-xl border text-xs font-semibold transition">
+                            Today
+                        </button>
+                        <button type="button" id="cal-next-btn" class="px-3 py-1.5 rounded-xl border text-xs font-semibold transition">
+                            Next &rarr;
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Weekday Headers -->
+                <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-bold uppercase tracking-wider opacity-70 mb-2">
+                    <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+                </div>
+
+                <!-- Days Matrix -->
+                <div id="cal-days-grid" class="grid grid-cols-7 gap-1.5">
+                    <!-- Day cells injected by JS -->
+                </div>
+            </div>
+
+            <!-- Right Column: Selected Day Agenda & Quick Add -->
+            <div id="calendar-agenda-card" class="rounded-2xl border p-5 backdrop-blur-md transition-colors">
+                <div class="flex items-center justify-between gap-2 pb-3 border-b border-current/10 mb-4">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-400">Selected Date</span>
+                        <h3 id="cal-selected-date-label" class="text-lg font-bold mt-0.5">Today</h3>
+                    </div>
+                    <button type="button" id="cal-quick-add-btn" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-indigo-500 to-purple-600 text-white hover:from-indigo-400 hover:to-purple-500 shadow-md shadow-indigo-500/20 flex items-center gap-1">
+                        <span>+ Add Task</span>
+                    </button>
+                </div>
+
+                <div id="cal-day-tasks" class="space-y-2.5 min-h-[220px]">
+                    <!-- Tasks for selected date injected here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         VIEW 3: MATHCRAFT AP PRECALCULUS STUDIO
+         ========================================================= -->
+    <div id="view-mathcraft" class="hidden relative z-10 flex-1">
+        <div class="mc-wrap">
+            <!-- MathCraft Studio Control Bar -->
+            <div class="mc-subbar">
+                <div>
+                    <b style="font-size:16px">MathCraft · AP Precalculus Practice</b>
+                    <span style="color:var(--mc-mu);font-size:13px;margin-left:8px" id="mc-scopeL">All 20 topics</span>
+                </div>
+                <div class="mc-ctl">
+                    <div class="mc-seg" role="group" aria-label="Session mode">
+                        <button type="button" id="mc-mI" aria-pressed="true" onclick="MC.setMode('infinite')">Practice</button>
+                        <button type="button" id="mc-mT" aria-pressed="false" onclick="MC.setMode('test')">Test</button>
+                    </div>
+                    <div class="mc-seg" role="group" aria-label="Answer format">
+                        <button type="button" id="mc-fM" aria-pressed="true" onclick="MC.setFmt('mc')">Choices</button>
+                        <button type="button" id="mc-fF" aria-pressed="false" onclick="MC.setFmt('frq')">Type answer</button>
+                    </div>
+                    <span class="mc-stat" id="mc-stat">Streak <b id="mc-sk">0</b> · <b id="mc-ac">0/0</b></span>
+                    <button type="button" class="mc-btn sm" id="mc-topB" onclick="MC.toggleMatrix()">Topics (20)</button>
+                </div>
+            </div>
+
+            <!-- Session Launch Bar -->
+            <section class="mc-card mc-bar">
+                <div>
+                    <b>Ready to drill AP Precalculus</b>
+                    <small>Pick topics, choose Practice or Test mode, and start a fresh session.</small>
+                </div>
+                <div class="mc-sl hidden" id="mc-slW">
+                    <label for="mc-len">Questions</label>
+                    <input id="mc-len" type="range" min="5" max="30" value="15" oninput="MC.setLen(this.value)">
+                    <b id="mc-lenT">15</b>
+                </div>
+                <button type="button" class="mc-btn pri" onclick="MC.startSession()">New session</button>
+            </section>
+
+            <!-- Collapsible Topics Matrix -->
+            <section id="mc-matrix" class="mc-card hidden">
+                <div class="mc-mh">
+                    <b>Topics (Saved automatically)</b>
+                    <span>
+                        <button type="button" class="mc-link" onclick="MC.selAll(true)">Select all</button> ·
+                        <button type="button" class="mc-link" onclick="MC.selAll(false)">Clear</button>
+                    </span>
+                </div>
+                <div id="mc-grid" class="mc-grid"></div>
+            </section>
+
+            <!-- Active Problem Workbench -->
+            <section id="mc-bench" class="mc-wb">
+                <div class="mc-card">
+                    <div class="mc-meta">
+                        <span class="mc-pill" id="mc-uB"></span>
+                        <span class="mc-pill soft" id="mc-cB"></span>
+                        <span class="mc-pill soft" id="mc-nB"></span>
+                        <button type="button" id="mc-hintB" class="mc-btn warn" onclick="MC.hint()">Hint (2 left)</button>
+                    </div>
+                    <p id="mc-pr" class="mc-prompt"></p>
+                    <div id="mc-eq" class="mc-eq"></div>
+                    <div id="mc-hs" class="mc-hs" aria-live="polite"></div>
+                </div>
+                <div class="mc-col">
+                    <div class="mc-card">
+                        <div id="mc-mcP">
+                            <div class="mc-lab"><span>Choose an answer</span><small>Keys 1–4 or A–D</small></div>
+                            <div id="mc-mc" class="mc-choices"></div>
+                        </div>
+                        <div id="mc-frqP" class="hidden">
+                            <div class="mc-lab"><span>Your answer</span><small>Enter to check</small></div>
+                            <input id="mc-frq" class="mc-frq" autocomplete="off" placeholder="e.g. −4/3,  (−2, 5],  x = 2" onkeydown="if(event.key==='Enter'){event.stopPropagation();event.preventDefault();MC.S.done?MC.next():MC.check()}">
+                            <div class="mc-keys" id="mc-keys"></div>
+                        </div>
+                        <div class="mc-row">
+                            <button type="button" id="mc-chk" class="mc-btn pri mc-grow" onclick="MC.check()">Check answer</button>
+                            <button type="button" id="mc-nx" class="mc-btn" onclick="MC.next()">Next</button>
+                        </div>
+                    </div>
+                    <div id="mc-sol" class="mc-card hidden" aria-live="polite">
+                        <div id="mc-fb" class="mc-fb"></div>
+                        <div class="mc-lab"><span>Worked solution</span></div>
+                        <div id="mc-st"></div>
+                        <div class="mc-row">
+                            <button type="button" class="mc-btn pri mc-grow" onclick="MC.next()">Next problem</button>
+                            <button type="button" id="mc-same" class="mc-btn" onclick="MC.sameTopic()">Same topic</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Practice Test Score Report -->
+            <section id="mc-report" class="mc-card hidden">
+                <div class="mc-mh">
+                    <div>
+                        <small style="color:var(--mc-ac);font-weight:700">PRACTICE TEST COMPLETE</small>
+                        <h2 style="margin:2px 0 0;font-size:22px">Score report</h2>
+                    </div>
+                    <div class="mc-sc">
+                        <div class="mc-tile"><small>Score</small><b id="mc-rS">0/0</b></div>
+                        <div class="mc-tile" title="A rough estimate from simple percentage cutoffs, not an official AP score."><small>Rough AP estimate</small><b id="mc-rA">–</b></div>
+                    </div>
+                </div>
+                <div id="mc-rv" class="mc-rv"></div>
+                <div class="mc-row" style="justify-content:flex-end">
+                    <button type="button" class="mc-btn pri" onclick="MC.startSession()">Start another test</button>
+                </div>
+            </section>
+
+            <!-- Persistent Scratchpad Notes & Practice History -->
+            <section class="mc-low">
+                <div class="mc-card">
+                    <div class="mc-mh">
+                        <b>Study Notes</b>
+                        <small id="mc-nSt" style="color:var(--mc-mu)">Saved</small>
+                    </div>
+                    <textarea id="mc-notes" aria-label="Study notes" placeholder="Formulas, reminders, mistakes to review…" oninput="MC.saveNotes(this.value)"></textarea>
+                </div>
+                <div class="mc-card">
+                    <div class="mc-mh">
+                        <b>Practice History</b>
+                        <button type="button" class="mc-link" onclick="MC.clearLog()">Clear</button>
+                    </div>
+                    <div id="mc-log" class="mc-log"></div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         MODALS (Add/Edit Class, Add/Edit Assignment, Confirm, Toast)
+         ========================================================= -->
+    <!-- Modal: Add / Edit Class -->
+    <div id="class-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md p-6 animate-pop-in text-slate-900">
+            <div class="flex items-center justify-between mb-4">
+                <h2 id="class-modal-title" class="text-lg font-bold text-slate-900">Add a New Class</h2>
+                <button type="button" id="close-class-modal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <form id="class-form" class="space-y-4">
+                <input type="hidden" id="edit-class-id" value="">
+                <div>
+                    <label for="class-name-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Class Name</label>
+                    <input type="text" id="class-name-input" required maxlength="36" placeholder="e.g., AP Precalculus, AP Physics, English Lit"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2">Folder Accent Color</label>
+                    <div id="color-picker-group" class="flex flex-wrap gap-2.5">
+                        <!-- Color swatches injected by JS -->
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" id="cancel-class-modal" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm">Save Class</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Add / Edit Assignment (Supports optional Class Selector when opened from Calendar) -->
+    <div id="assignment-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md p-6 animate-pop-in text-slate-900">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h2 id="assignment-modal-title" class="text-lg font-bold text-slate-900">New Assignment</h2>
+                    <p id="assignment-modal-subtitle" class="text-xs text-slate-500 mt-0.5">Adding to Class</p>
+                </div>
+                <button type="button" id="close-assignment-modal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <form id="assignment-form" class="space-y-4">
+                <input type="hidden" id="edit-assignment-id" value="">
+                <div id="assignment-class-select-wrap">
+                    <label for="assignment-class-select" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Class</label>
+                    <select id="assignment-class-select" required
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                    </select>
+                </div>
+                <div>
+                    <label for="assignment-title-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Assignment Title</label>
+                    <input type="text" id="assignment-title-input" required maxlength="80" placeholder="e.g., Unit 2A Rational Functions Quiz"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                <div>
+                    <label for="assignment-due-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Due Date</label>
+                    <input type="date" id="assignment-due-input" required
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                <div>
+                    <label for="assignment-notes-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Quick Notes <span class="text-slate-400 font-normal">(optional)</span></label>
+                    <textarea id="assignment-notes-input" rows="2" maxlength="160" placeholder="Pages 112-118, review logarithms..."
+                        class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" id="cancel-assignment-modal" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm">Save Assignment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Confirmation Modal -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm p-6 animate-pop-in text-slate-900">
+            <h3 id="confirm-title" class="text-base font-bold text-slate-900">Confirm Action</h3>
+            <p id="confirm-message" class="text-sm text-slate-600 mt-1.5">Are you sure?</p>
+            <div class="flex justify-end gap-2 mt-5">
+                <button type="button" id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button>
+                <button type="button" id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg border border-indigo-500/30 flex items-center gap-2">
+        <span id="toast-text">Saved</span>
+    </div>
+
+    <!-- =========================================================
+         UNIFIED APPLICATION SCRIPT (Persistence + ClassFlow + Calendar + MathCraft)
+         ========================================================= -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        /* =========================================================
+           1. DUAL-LAYER PERSISTENT STORAGE (localStorage + Firestore)
+           ========================================================= */
+        const LOCAL_STORAGE_KEY = 'classflow_hub_state_v1';
+
+        function readLocalBackup() {
+            try {
+                const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function writeLocalBackup(payload) {
+            try {
+                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(payload));
+            } catch (e) {
+                // Ignore quota or sandboxed iframe restrictions
+            }
+        }
+
+        function getRelativeDateISO(offsetDays) {
+            const d = new Date();
+            d.setDate(d.getDate() + offsetDays);
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        const todayISO = getRelativeDateISO(0);
+
+        // Default initial state (or restored from localStorage immediately on page load)
+        const savedLocal = readLocalBackup();
+        const state = {
+            activeTab: savedLocal?.activeTab || 'board', // 'board' | 'calendar' | 'mathcraft'
+            theme: savedLocal?.theme || 'space',         // 'space' | 'notebook' | 'modern'
+            filter: savedLocal?.filter || 'all',
+            sortByDue: typeof savedLocal?.sortByDue === 'boolean' ? savedLocal.sortByDue : true,
+            selectedColor: savedLocal?.selectedColor || 'indigo',
+            classes: Array.isArray(savedLocal?.classes) ? savedLocal.classes : [],
+            // Calendar view state
+            calYear: new Date().getFullYear(),
+            calMonth: new Date().getMonth(),
+            calSelectedDate: todayISO,
+            // MathCraft persistent state
+            mcNotes: typeof savedLocal?.mcNotes === 'string' ? savedLocal.mcNotes : '',
+            mcLog: Array.isArray(savedLocal?.mcLog) ? savedLocal.mcLog : [],
+            mcSelectedTopics: Array.isArray(savedLocal?.mcSelectedTopics) ? savedLocal.mcSelectedTopics : null
+        };
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let memoryDocRef = null;
+        let isApplyingRemote = false;
+
+        function updateSyncStatus(status, labelText) {
+            const dot = document.getElementById('sync-dot');
+            const label = document.getElementById('sync-label');
+            if (!dot || !label) return;
+            label.textContent = labelText;
+            dot.className = 'w-2 h-2 rounded-full ' + (
+                status === 'saving' ? 'bg-amber-400 animate-ping' :
+                status === 'error' ? 'bg-rose-400' :
+                'bg-emerald-400'
+            );
+        }
+
+        async function saveAllState() {
+            const snapshotPayload = {
+                activeTab: state.activeTab,
+                theme: state.theme,
+                filter: state.filter,
+                sortByDue: state.sortByDue,
+                selectedColor: state.selectedColor,
+                classes: state.classes,
+                mcNotes: state.mcNotes,
+                mcLog: state.mcLog,
+                mcSelectedTopics: state.mcSelectedTopics,
+                updatedAt: Date.now()
+            };
+
+            // 1. Always mirror immediately to localStorage
+            writeLocalBackup(snapshotPayload);
+
+            // 2. Also persist to Cloud Memory Bank if authenticated
+            if (isApplyingRemote || !currentUser || !memoryDocRef) {
+                updateSyncStatus('saved', 'Saved');
+                return;
+            }
+            try {
+                updateSyncStatus('saving', 'Saving...');
+                await setDoc(memoryDocRef, {
+                    activeTab: state.activeTab,
+                    theme: state.theme,
+                    filter: state.filter,
+                    sortByDue: state.sortByDue,
+                    selectedColor: state.selectedColor,
+                    classesJson: JSON.stringify(state.classes),
+                    mcNotes: state.mcNotes,
+                    mcLogJson: JSON.stringify(state.mcLog),
+                    mcSelectedTopicsJson: JSON.stringify(state.mcSelectedTopics),
+                    updatedAt: Date.now()
+                }, { merge: true });
+                updateSyncStatus('saved', 'Saved');
+            } catch (err) {
+                console.error('Cloud save error:', err);
+                updateSyncStatus('saved', 'Saved Locally');
+            }
+        }
+
+        async function initMemoryBank() {
+            try {
+                if (typeof __firebase_config === 'undefined') {
+                    updateSyncStatus('saved', 'Saved Locally');
+                    return;
+                }
+                const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                updateSyncStatus('saving', 'Syncing...');
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                currentUser = auth.currentUser;
+                if (!currentUser) return;
+
+                const userId = currentUser.uid;
+                memoryDocRef = doc(db, 'artifacts', appId, 'users', userId, 'classflow_hub', 'unified_state');
+
+                onSnapshot(memoryDocRef, (snap) => {
+                    if (snap.exists()) {
+                        const data = snap.data();
+                        isApplyingRemote = true;
+                        try {
+                            if (['space', 'notebook', 'modern'].includes(data.theme)) state.theme = data.theme;
+                            if (['all', 'due-soon', 'completed'].includes(data.filter)) state.filter = data.filter;
+                            if (typeof data.sortByDue === 'boolean') state.sortByDue = data.sortByDue;
+                            if (data.selectedColor) state.selectedColor = data.selectedColor;
+                            if (typeof data.classesJson === 'string') {
+                                const parsed = JSON.parse(data.classesJson);
+                                if (Array.isArray(parsed)) state.classes = parsed;
+                            }
+                            if (typeof data.mcNotes === 'string') {
+                                state.mcNotes = data.mcNotes;
+                                const notesEl = document.getElementById('mc-notes');
+                                if (notesEl && notesEl.value !== state.mcNotes) notesEl.value = state.mcNotes;
+                            }
+                            if (typeof data.mcLogJson === 'string') {
+                                const parsedLog = JSON.parse(data.mcLogJson);
+                                if (Array.isArray(parsedLog)) {
+                                    state.mcLog = parsedLog;
+                                    if (window.MC) window.MC.renderLog();
+                                }
+                            }
+                            if (typeof data.mcSelectedTopicsJson === 'string') {
+                                const parsedTopics = JSON.parse(data.mcSelectedTopicsJson);
+                                if (Array.isArray(parsedTopics) && window.MC) {
+                                    state.mcSelectedTopics = parsedTopics;
+                                    window.MC.applySavedTopics(parsedTopics);
+                                }
+                            }
+                            writeLocalBackup({
+                                activeTab: state.activeTab,
+                                theme: state.theme,
+                                filter: state.filter,
+                                sortByDue: state.sortByDue,
+                                selectedColor: state.selectedColor,
+                                classes: state.classes,
+                                mcNotes: state.mcNotes,
+                                mcLog: state.mcLog,
+                                mcSelectedTopics: state.mcSelectedTopics
+                            });
+                            renderAllViews();
+                        } finally {
+                            isApplyingRemote = false;
+                        }
+                    } else if (state.classes.length > 0 || state.mcNotes || state.mcLog.length > 0) {
+                        // Push existing local data up to cloud on first connection
+                        saveAllState();
+                    }
+                    updateSyncStatus('saved', 'Synced');
+                }, (error) => {
+                    console.error('Snapshot error:', error);
+                    updateSyncStatus('saved', 'Saved Locally');
+                });
+            } catch (err) {
+                console.error('Memory bank init error:', err);
+                updateSyncStatus('saved', 'Saved Locally');
+            }
+        }
+
+        /* =========================================================
+           2. SHARED UTILITIES & THEME CONTROLLER
+           ========================================================= */
+        const CLASS_COLORS = [
+            { id: 'indigo', label: 'Indigo', headerBg: 'bg-indigo-50', dot: 'bg-indigo-500', text: 'text-indigo-900', pill: 'bg-indigo-100 text-indigo-700', calTag: 'bg-indigo-500/20 text-indigo-200 border-indigo-400/40', calTagLight: 'bg-indigo-100 text-indigo-800 border-indigo-200' },
+            { id: 'emerald', label: 'Emerald', headerBg: 'bg-emerald-50', dot: 'bg-emerald-500', text: 'text-emerald-900', pill: 'bg-emerald-100 text-emerald-700', calTag: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40', calTagLight: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+            { id: 'amber', label: 'Amber', headerBg: 'bg-amber-50', dot: 'bg-amber-500', text: 'text-amber-900', pill: 'bg-amber-100 text-amber-700', calTag: 'bg-amber-500/20 text-amber-200 border-amber-400/40', calTagLight: 'bg-amber-100 text-amber-800 border-amber-200' },
+            { id: 'rose', label: 'Coral', headerBg: 'bg-rose-50', dot: 'bg-rose-500', text: 'text-rose-900', pill: 'bg-rose-100 text-rose-700', calTag: 'bg-rose-500/20 text-rose-200 border-rose-400/40', calTagLight: 'bg-rose-100 text-rose-800 border-rose-200' },
+            { id: 'sky', label: 'Sky Blue', headerBg: 'bg-sky-50', dot: 'bg-sky-500', text: 'text-sky-900', pill: 'bg-sky-100 text-sky-700', calTag: 'bg-sky-500/20 text-sky-200 border-sky-400/40', calTagLight: 'bg-sky-100 text-sky-800 border-sky-200' },
+            { id: 'violet', label: 'Violet', headerBg: 'bg-violet-50', dot: 'bg-violet-500', text: 'text-violet-900', pill: 'bg-violet-100 text-violet-700', calTag: 'bg-violet-500/20 text-violet-200 border-violet-400/40', calTagLight: 'bg-violet-100 text-violet-800 border-violet-200' }
+        ];
+
+        let confirmCallback = null;
+        let toastTimeout = null;
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const text = document.getElementById('toast-text');
+            if (!toast || !text) return;
+            text.textContent = msg;
+            toast.classList.remove('opacity-0', 'translate-y-2');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+            }, 2200);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function openConfirm(title, message, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = onConfirm;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirm() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            confirmCallback = null;
+        }
+
+        function initStarfield() {
+            const layer = document.getElementById('starfield-layer');
+            if (!layer || layer.dataset.initialized === 'true') return;
+            layer.dataset.initialized = 'true';
+
+            const starCount = 42;
+            let starsHtml = '';
+            for (let i = 0; i < starCount; i++) {
+                const top = ((i * 37) % 97) + 1;
+                const left = ((i * 53 + 17) % 98) + 1;
+                const size = i % 5 === 0 ? 3 : (i % 2 === 0 ? 2 : 1.5);
+                const dur = 3 + (i % 5);
+                const delay = (i % 7) * 0.6;
+                const tint = i % 4 === 0 ? 'bg-indigo-200' : (i % 3 === 0 ? 'bg-sky-200' : 'bg-white');
+                starsHtml += `<span class="star-twinkle absolute rounded-full ${tint}" style="top:${top}%;left:${left}%;width:${size}px;height:${size}px;--dur:${dur}s;--delay:${delay}s;box-shadow:0 0 ${size * 3}px rgba(255,255,255,0.6);"></span>`;
+            }
+            layer.innerHTML = starsHtml;
+        }
+
+        function applyTheme() {
+            const body = document.getElementById('app-body');
+            const label = document.getElementById('theme-label');
+            const starfield = document.getElementById('starfield-layer');
+            const header = document.getElementById('app-header');
+            const brandTitle = document.getElementById('brand-title');
+            const brandAccent = document.getElementById('brand-accent');
+            const brandSubtitle = document.getElementById('brand-subtitle');
+            const pillPending = document.getElementById('pill-pending');
+            const pillDueSoon = document.getElementById('pill-due-soon');
+            const navWrap = document.getElementById('workspace-nav');
+            const filterWrap = document.getElementById('filter-group-wrap');
+            const sortBtn = document.getElementById('sort-toggle-btn');
+            const themeBtn = document.getElementById('theme-toggle-btn');
+            const clearBtn = document.getElementById('clear-sample-btn');
+
+            body.classList.remove('theme-space', 'theme-notebook', 'theme-modern', 'text-slate-100', 'text-slate-800');
+            const isSpace = state.theme === 'space';
+
+            if (isSpace) {
+                body.classList.add('theme-space', 'text-slate-100');
+                label.textContent = 'Space Cosmos';
+                starfield.classList.remove('hidden');
+
+                header.className = 'sticky top-0 z-30 bg-slate-950/85 backdrop-blur-md border-b border-indigo-500/25 shadow-lg transition-colors duration-300';
+                brandTitle.className = 'text-lg sm:text-xl font-bold tracking-tight text-white leading-tight';
+                brandAccent.className = 'font-hand text-indigo-300 text-xl font-normal ml-0.5';
+                brandSubtitle.className = 'text-[11px] text-slate-400 hidden sm:block';
+
+                navWrap.className = 'inline-flex rounded-xl bg-slate-900/95 p-1 border border-slate-700/80 shadow-inner';
+                pillPending.className = 'px-2.5 py-1 rounded-full bg-slate-900/90 text-indigo-200 border border-indigo-500/30 flex items-center gap-1.5';
+                pillDueSoon.className = 'px-2.5 py-1 rounded-full bg-amber-950/70 text-amber-200 border border-amber-500/40 flex items-center gap-1.5';
+
+                filterWrap.className = 'inline-flex rounded-xl bg-slate-900/90 p-1 border border-slate-700/80';
+                sortBtn.className = 'px-3 py-2 rounded-xl text-xs font-medium bg-slate-900/90 border border-slate-700/80 text-slate-200 hover:bg-slate-800 active:scale-95 transition flex items-center gap-1.5 shadow-xs';
+                themeBtn.className = 'px-3 py-2 rounded-xl text-xs font-medium bg-slate-900/90 border border-indigo-500/40 text-indigo-200 hover:bg-slate-800 active:scale-95 transition flex items-center gap-1.5 shadow-xs';
+                clearBtn.className = 'px-3 py-2 rounded-xl text-xs font-medium bg-slate-900/90 border border-slate-700/80 text-rose-400 hover:bg-rose-950/60 hover:border-rose-500/40 active:scale-95 transition shadow-xs';
+            } else {
+                const isNotebook = state.theme === 'notebook';
+                body.classList.add(isNotebook ? 'theme-notebook' : 'theme-modern', 'text-slate-800');
+                label.textContent = isNotebook ? 'Notebook Paper' : 'Clean Light';
+                starfield.classList.add('hidden');
+
+                header.className = 'sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-sm transition-colors duration-300';
+                brandTitle.className = 'text-lg sm:text-xl font-bold tracking-tight text-slate-900 leading-tight';
+                brandAccent.className = 'font-hand text-indigo-600 text-xl font-normal ml-0.5';
+                brandSubtitle.className = 'text-[11px] text-slate-500 hidden sm:block';
+
+                navWrap.className = 'inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200/90';
+                pillPending.className = 'px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 flex items-center gap-1.5';
+                pillDueSoon.className = 'px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 flex items-center gap-1.5';
+
+                filterWrap.className = 'inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200/70';
+                sortBtn.className = 'px-3 py-2 rounded-xl text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 active:scale-95 transition flex items-center gap-1.5 shadow-xs';
+                themeBtn.className = 'px-3 py-2 rounded-xl text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 active:scale-95 transition flex items-center gap-1.5 shadow-xs';
+                clearBtn.className = 'px-3 py-2 rounded-xl text-xs font-medium bg-white border border-slate-200 text-rose-600 hover:bg-rose-50 hover:border-rose-200 active:scale-95 transition shadow-xs';
+            }
+
+            // Update active navigation tab styling
+            document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+                const active = btn.dataset.tab === state.activeTab;
+                if (isSpace) {
+                    btn.className = active
+                        ? 'nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 bg-indigo-600 text-white shadow-sm'
+                        : 'nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 text-slate-300 hover:text-white';
+                } else {
+                    btn.className = active
+                        ? 'nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 bg-white text-indigo-700 shadow-sm'
+                        : 'nav-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 text-slate-600 hover:text-slate-900';
+                }
+            });
+        }
+
+        function switchTab(tabName) {
+            state.activeTab = tabName;
+            document.getElementById('view-board').classList.toggle('hidden', tabName !== 'board');
+            document.getElementById('view-calendar').classList.toggle('hidden', tabName !== 'calendar');
+            document.getElementById('view-mathcraft').classList.toggle('hidden', tabName !== 'mathcraft');
+
+            // Hide board filter/sort buttons when inside MathCraft to keep header uncluttered
+            document.getElementById('board-controls-cluster').classList.toggle('hidden', tabName === 'mathcraft');
+
+            saveAllState();
+            renderAllViews();
+        }
+
+        /* =========================================================
+           3. CLASSFLOW BOARD & DUE-DATE ENGINE
+           ========================================================= */
+        function analyzeDueDate(dateStr, isCompleted) {
+            const isSpace = state.theme === 'space';
+            if (!dateStr) {
+                return {
+                    label: 'No date',
+                    badgeClass: isSpace ? 'bg-slate-800 text-slate-300 border-slate-700' : 'bg-slate-100 text-slate-600 border-slate-200',
+                    isDueSoon: false,
+                    diffDays: 999
+                };
+            }
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const due = new Date(y, m - 1, d);
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const diffDays = Math.round((due - today) / (1000 * 60 * 60 * 24));
+            const formattedDate = due.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+            if (isCompleted) {
+                return {
+                    label: formattedDate,
+                    badgeClass: isSpace
+                        ? 'bg-slate-800/70 text-slate-500 border-slate-700/70 line-through'
+                        : 'bg-slate-100 text-slate-400 border-slate-200 line-through',
+                    isDueSoon: false,
+                    diffDays
+                };
+            }
+            if (diffDays < 0) {
+                const overdueText = diffDays === -1 ? 'Overdue (1d)' : `Overdue (${Math.abs(diffDays)}d)`;
+                return {
+                    label: overdueText,
+                    badgeClass: isSpace
+                        ? 'bg-rose-950/90 text-rose-200 border-rose-500/60 font-semibold shadow-xs shadow-rose-500/20'
+                        : 'bg-rose-100 text-rose-800 border-rose-300 font-semibold',
+                    isDueSoon: true,
+                    diffDays
+                };
+            }
+            if (diffDays === 0) {
+                return {
+                    label: 'Due Today',
+                    badgeClass: isSpace
+                        ? 'bg-rose-500/20 text-rose-200 border-rose-400/60 font-semibold ring-1 ring-rose-400/40'
+                        : 'bg-rose-50 text-rose-700 border-rose-200 font-semibold ring-1 ring-rose-300/60',
+                    isDueSoon: true,
+                    diffDays
+                };
+            }
+            if (diffDays === 1) {
+                return {
+                    label: 'Due Tomorrow',
+                    badgeClass: isSpace
+                        ? 'bg-amber-500/20 text-amber-200 border-amber-400/60 font-semibold'
+                        : 'bg-amber-100 text-amber-900 border-amber-300 font-semibold',
+                    isDueSoon: true,
+                    diffDays
+                };
+            }
+            if (diffDays <= 3) {
+                return {
+                    label: `Due ${formattedDate}`,
+                    badgeClass: isSpace
+                        ? 'bg-amber-500/15 text-amber-200 border-amber-400/40 font-medium'
+                        : 'bg-amber-50 text-amber-800 border-amber-200 font-medium',
+                    isDueSoon: true,
+                    diffDays
+                };
+            }
+            return {
+                label: `Due ${formattedDate}`,
+                badgeClass: isSpace
+                    ? 'bg-sky-500/15 text-sky-200 border-sky-400/35 font-medium'
+                    : 'bg-sky-50 text-sky-800 border-sky-200 font-medium',
+                isDueSoon: false,
+                diffDays
+            };
+        }
+
+        function renderColorSwatches(activeId) {
+            const container = document.getElementById('color-picker-group');
+            if (!container) return;
+            container.innerHTML = CLASS_COLORS.map(c => {
+                const isSelected = c.id === activeId;
+                return `
+                    <button type="button" data-color-id="${c.id}"
+                        class="color-swatch-btn flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-semibold transition
+                        ${isSelected ? 'border-slate-900 bg-slate-100 ring-2 ring-indigo-500/40' : 'border-slate-200 hover:bg-slate-50'}">
+                        <span class="w-3.5 h-3.5 rounded-full ${c.dot}"></span>
+                        <span class="text-slate-700">${c.label}</span>
+                    </button>
+                `;
+            }).join('');
+
+            container.querySelectorAll('.color-swatch-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.selectedColor = btn.dataset.colorId;
+                    renderColorSwatches(state.selectedColor);
+                });
+            });
+        }
+
+        function openClassModal(classId = null) {
+            const modal = document.getElementById('class-modal');
+            const titleEl = document.getElementById('class-modal-title');
+            const idInput = document.getElementById('edit-class-id');
+            const nameInput = document.getElementById('class-name-input');
+
+            if (classId) {
+                const cls = state.classes.find(c => c.id === classId);
+                if (!cls) return;
+                titleEl.textContent = 'Edit Class';
+                idInput.value = cls.id;
+                nameInput.value = cls.name;
+                state.selectedColor = cls.color || 'indigo';
+            } else {
+                titleEl.textContent = 'Add a New Class';
+                idInput.value = '';
+                nameInput.value = '';
+                const nextColor = CLASS_COLORS[state.classes.length % CLASS_COLORS.length];
+                state.selectedColor = nextColor ? nextColor.id : 'indigo';
+            }
+
+            renderColorSwatches(state.selectedColor);
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => nameInput.focus(), 50);
+        }
+
+        function closeClassModal() {
+            const modal = document.getElementById('class-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function openAssignmentModal(classId = null, assignmentId = null, presetDate = null) {
+            if (state.classes.length === 0) {
+                showToast('Create a class first to add assignments!');
+                openClassModal();
+                return;
+            }
+
+            const modal = document.getElementById('assignment-modal');
+            const titleEl = document.getElementById('assignment-modal-title');
+            const subEl = document.getElementById('assignment-modal-subtitle');
+            const classSelect = document.getElementById('assignment-class-select');
+            const asgInput = document.getElementById('edit-assignment-id');
+            const nameInput = document.getElementById('assignment-title-input');
+            const dueInput = document.getElementById('assignment-due-input');
+            const notesInput = document.getElementById('assignment-notes-input');
+
+            // Populate class dropdown
+            classSelect.innerHTML = state.classes.map(c =>
+                `<option value="${c.id}">${escapeHtml(c.name)}</option>`
+            ).join('');
+
+            const targetClassId = classId || state.classes[0].id;
+            classSelect.value = targetClassId;
+            const cls = state.classes.find(c => c.id === targetClassId) || state.classes[0];
+            subEl.textContent = `Class: ${cls.name}`;
+
+            classSelect.onchange = () => {
+                const chosen = state.classes.find(c => c.id === classSelect.value);
+                if (chosen) subEl.textContent = `Class: ${chosen.name}`;
+            };
+
+            if (assignmentId && cls) {
+                const asg = cls.assignments.find(a => a.id === assignmentId);
+                if (!asg) return;
+                titleEl.textContent = 'Edit Assignment';
+                asgInput.value = asg.id;
+                nameInput.value = asg.title;
+                dueInput.value = asg.dueDate || getRelativeDateISO(1);
+                notesInput.value = asg.notes || '';
+            } else {
+                titleEl.textContent = 'New Assignment';
+                asgInput.value = '';
+                nameInput.value = '';
+                dueInput.value = presetDate || getRelativeDateISO(1);
+                notesInput.value = '';
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => nameInput.focus(), 50);
+        }
+
+        function closeAssignmentModal() {
+            const modal = document.getElementById('assignment-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function renderUpcomingSpotlight() {
+            const container = document.getElementById('upcoming-spotlight');
+            if (!container) return;
+
+            const isSpace = state.theme === 'space';
+            const upcoming = [];
+            state.classes.forEach(cls => {
+                const colorObj = CLASS_COLORS.find(c => c.id === cls.color) || CLASS_COLORS[0];
+                cls.assignments.forEach(asg => {
+                    if (!asg.completed) {
+                        const dueInfo = analyzeDueDate(asg.dueDate, false);
+                        upcoming.push({ classId: cls.id, className: cls.name, colorObj, asg, dueInfo });
+                    }
+                });
+            });
+
+            upcoming.sort((a, b) => (a.asg.dueDate || '9999-12-31').localeCompare(b.asg.dueDate || '9999-12-31'));
+            const topItems = upcoming.slice(0, 5);
+
+            if (state.classes.length === 0) {
+                container.innerHTML = '';
+                return;
+            }
+
+            const shellClass = isSpace
+                ? 'bg-slate-900/75 backdrop-blur-md border border-indigo-500/30 shadow-[0_8px_30px_rgba(15,23,42,0.65)]'
+                : 'bg-white/90 backdrop-blur-md border border-slate-200/90 shadow-sm';
+
+            const headingTextClass = isSpace ? 'text-white' : 'text-slate-900';
+            const subTextClass = isSpace ? 'text-indigo-300/80' : 'text-slate-500';
+
+            if (topItems.length === 0) {
+                container.innerHTML = `
+                    <div class="${shellClass} rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-7 h-7 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                            </span>
+                            <div>
+                                <h2 class="text-xs sm:text-sm font-bold ${headingTextClass}">All caught up across all classes!</h2>
+                                <p class="text-[11px] ${subTextClass}">No upcoming incomplete assignments in your orbit.</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="${shellClass} rounded-2xl p-3.5 sm:px-5 sm:py-3.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                        <div class="flex items-center gap-2">
+                            <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg ${isSpace ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-400/30' : 'bg-indigo-50 text-indigo-600 border border-indigo-200'}">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                            </span>
+                            <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider ${headingTextClass}">
+                                Closest Due Dates <span class="font-normal lowercase ${subTextClass} ml-1">(${upcoming.length} upcoming)</span>
+                            </h2>
+                        </div>
+                        <span class="text-[11px] ${subTextClass} hidden sm:inline">Click checkbox to complete right away</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2.5">
+                        ${topItems.map(item => {
+                            const cardSurface = isSpace
+                                ? 'bg-slate-950/80 hover:bg-slate-900 border-slate-700/80 hover:border-indigo-400/60'
+                                : 'bg-slate-50/90 hover:bg-white border-slate-200 hover:border-indigo-300';
+                            const titleColor = isSpace ? 'text-slate-100' : 'text-slate-800';
+                            const classPill = isSpace
+                                ? 'bg-slate-800/90 text-slate-200 border-slate-700'
+                                : `${item.colorObj.pill} border-transparent`;
+
+                            return `
+                                <div class="rounded-xl border ${cardSurface} p-2.5 transition-all flex items-start gap-2.5 group">
+                                    <button type="button" class="toggle-asg-btn mt-0.5 w-[18px] h-[18px] rounded-md border-2 flex items-center justify-center shrink-0 transition
+                                        ${isSpace ? 'border-slate-500 hover:border-indigo-400 bg-slate-900' : 'border-slate-400 hover:border-indigo-600 bg-white'}"
+                                        data-class-id="${item.classId}" data-asg-id="${item.asg.id}" title="Mark completed">
+                                    </button>
+                                    <div class="min-w-0 flex-1">
+                                        <p class="text-xs font-semibold ${titleColor} truncate" title="${escapeHtml(item.asg.title)}">
+                                            ${escapeHtml(item.asg.title)}
+                                        </p>
+                                        <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${classPill}">
+                                                <span class="w-1.5 h-1.5 rounded-full ${item.colorObj.dot}"></span>
+                                                <span class="truncate max-w-[90px]">${escapeHtml(item.className)}</span>
+                                            </span>
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] border ${item.dueInfo.badgeClass}">
+                                                ${item.dueInfo.label}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderBoard() {
+            const isSpace = state.theme === 'space';
+
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                const isActive = btn.dataset.filter === state.filter;
+                if (isSpace) {
+                    btn.className = isActive
+                        ? 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-indigo-600 text-white shadow-sm'
+                        : 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white';
+                } else {
+                    btn.className = isActive
+                        ? 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-slate-900 shadow-sm'
+                        : 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900';
+                }
+            });
+
+            document.getElementById('sort-label').textContent = state.sortByDue ? 'Sort: Due Date' : 'Sort: Manual';
+
+            renderUpcomingSpotlight();
+
+            const row = document.getElementById('classes-row');
+            if (!row) return;
+
+            if (state.classes.length === 0) {
+                const emptyCardClass = isSpace
+                    ? 'w-full max-w-md mx-auto mt-10 bg-slate-900/85 backdrop-blur-md border-2 border-dashed border-indigo-500/40 rounded-3xl p-8 text-center shadow-xl'
+                    : 'w-full max-w-md mx-auto mt-10 bg-white/95 backdrop-blur-xs border-2 border-dashed border-slate-300 rounded-3xl p-8 text-center shadow-sm';
+                const emptyTitleClass = isSpace ? 'text-base font-bold text-white' : 'text-base font-bold text-slate-900';
+                const emptySubClass = isSpace ? 'text-sm text-slate-400 mt-1 mb-5' : 'text-sm text-slate-500 mt-1 mb-5';
+
+                row.innerHTML = `
+                    <div class="${emptyCardClass}">
+                        <div class="w-12 h-12 rounded-2xl ${isSpace ? 'bg-indigo-500/20 text-indigo-300' : 'bg-indigo-50 text-indigo-600'} flex items-center justify-center mx-auto mb-3">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                            </svg>
+                        </div>
+                        <h3 class="${emptyTitleClass}">Your galaxy is empty!</h3>
+                        <p class="${emptySubClass}">Add your first class column (like AP Precalculus) to start saving assignments and due dates.</p>
+                        <div class="flex flex-wrap justify-center gap-2.5">
+                            <button type="button" id="empty-add-class-btn" class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-indigo-500 to-purple-600 text-white hover:from-indigo-400 hover:to-purple-500 shadow-md shadow-indigo-500/25">
+                                + Add First Class
+                            </button>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('empty-add-class-btn').addEventListener('click', () => openClassModal());
+                return;
+            }
+
+            let html = '';
+
+            state.classes.forEach((cls, index) => {
+                const colorObj = CLASS_COLORS.find(c => c.id === cls.color) || CLASS_COLORS[0];
+
+                let filteredAssignments = cls.assignments.filter(asg => {
+                    if (state.filter === 'completed') return asg.completed;
+                    if (state.filter === 'due-soon') {
+                        if (asg.completed) return false;
+                        return analyzeDueDate(asg.dueDate, false).isDueSoon;
+                    }
+                    return true;
+                });
+
+                filteredAssignments = [...filteredAssignments].sort((a, b) => {
+                    if (a.completed !== b.completed) return a.completed ? 1 : -1;
+                    if (state.sortByDue) {
+                        return (a.dueDate || '9999-12-31').localeCompare(b.dueDate || '9999-12-31');
+                    }
+                    return 0;
+                });
+
+                const pendingInClass = cls.assignments.filter(a => !a.completed).length;
+
+                const colOuterClass = isSpace
+                    ? 'class-column w-[310px] sm:w-[340px] shrink-0 bg-slate-900/82 backdrop-blur-md rounded-2xl border-2 border-indigo-400/35 shadow-[0_10px_32px_rgba(2,6,23,0.75)] flex flex-col overflow-hidden animate-pop-in'
+                    : 'class-column w-[310px] sm:w-[340px] shrink-0 bg-white/95 backdrop-blur-xs rounded-2xl border-2 border-slate-800/85 shadow-[4px_5px_0px_rgba(30,41,59,0.12)] flex flex-col overflow-hidden animate-pop-in';
+
+                const colHeaderClass = isSpace
+                    ? 'bg-slate-800/90 border-b border-indigo-400/25 px-4 py-3.5 flex items-center justify-between gap-2'
+                    : `${colorObj.headerBg} border-b-2 border-slate-800/85 px-4 py-3.5 flex items-center justify-between gap-2`;
+
+                const colTitleClass = isSpace
+                    ? 'font-bold text-base sm:text-lg text-white truncate cursor-pointer hover:underline edit-class-trigger'
+                    : `font-bold text-base sm:text-lg ${colorObj.text} truncate cursor-pointer hover:underline edit-class-trigger`;
+
+                const countPillClass = isSpace
+                    ? 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-200 border border-indigo-400/30'
+                    : `text-[11px] font-semibold px-2 py-0.5 rounded-full ${colorObj.pill}`;
+
+                const subheaderClass = isSpace
+                    ? 'px-4 pt-3 pb-2 flex items-center justify-between border-b border-slate-800'
+                    : 'px-4 pt-3 pb-2 flex items-center justify-between border-b border-slate-100';
+
+                const subheaderLabelClass = isSpace
+                    ? 'font-hand text-lg tracking-wide text-indigo-200/85 font-semibold'
+                    : 'font-hand text-lg tracking-wide text-slate-600 font-semibold';
+
+                const addBtnClass = isSpace
+                    ? 'add-assignment-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-500 active:scale-95 transition shadow-xs'
+                    : 'add-assignment-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-indigo-600 active:scale-95 transition';
+
+                html += `
+                    <section class="${colOuterClass}" data-class-id="${cls.id}">
+                        <div class="${colHeaderClass}">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="w-3 h-3 rounded-full ${colorObj.dot} shrink-0 ring-2 ${isSpace ? 'ring-slate-900' : 'ring-white'}"></span>
+                                <h2 class="${colTitleClass}" data-class-id="${cls.id}" title="Click to edit class name">
+                                    ${escapeHtml(cls.name)}
+                                </h2>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <span class="${countPillClass}">
+                                    ${pendingInClass} left
+                                </span>
+                                <button type="button" class="edit-class-btn p-1.5 rounded-lg ${isSpace ? 'text-slate-400 hover:text-white hover:bg-slate-700/70' : 'text-slate-500 hover:text-slate-900 hover:bg-white/70'} transition" data-class-id="${cls.id}" title="Edit class">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                                    </svg>
+                                </button>
+                                <button type="button" class="delete-class-btn p-1.5 rounded-lg ${isSpace ? 'text-slate-400 hover:text-rose-400 hover:bg-slate-700/70' : 'text-slate-400 hover:text-rose-600 hover:bg-white/70'} transition" data-class-id="${cls.id}" title="Delete class">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="${subheaderClass}">
+                            <span class="${subheaderLabelClass}">Assignments</span>
+                            <button type="button" class="${addBtnClass}" data-class-id="${cls.id}">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                                </svg>
+                                <span>Add</span>
+                            </button>
+                        </div>
+
+                        <div class="p-3.5 space-y-2.5 min-h-[240px] flex-1">
+                            ${filteredAssignments.length === 0 ? `
+                                <div class="h-44 flex flex-col items-center justify-center text-center px-4 border border-dashed ${isSpace ? 'border-slate-700/80 bg-slate-950/50' : 'border-slate-200 bg-slate-50/60'} rounded-xl">
+                                    <p class="text-xs font-medium ${isSpace ? 'text-slate-400' : 'text-slate-500'}">
+                                        ${state.filter === 'all' ? 'No assignments yet' : 'No matching assignments'}
+                                    </p>
+                                    <button type="button" class="add-assignment-btn mt-2 text-xs font-semibold ${isSpace ? 'text-indigo-400 hover:text-indigo-300' : 'text-indigo-600 hover:text-indigo-700'}" data-class-id="${cls.id}">
+                                        + Add an assignment
+                                    </button>
+                                </div>
+                            ` : filteredAssignments.map(asg => {
+                                const dueInfo = analyzeDueDate(asg.dueDate, asg.completed);
+                                const cardClass = isSpace
+                                    ? (asg.completed
+                                        ? 'border-slate-800 bg-slate-950/50 opacity-65'
+                                        : 'border-slate-700/80 bg-slate-950/85 hover:border-indigo-400/70 shadow-sm')
+                                    : (asg.completed
+                                        ? 'border-slate-200 bg-slate-50/70 opacity-75'
+                                        : 'border-slate-300 bg-white hover:border-indigo-400 shadow-2xs');
+                                const asgTitleClass = asg.completed
+                                    ? 'line-through text-slate-500'
+                                    : (isSpace ? 'text-slate-100' : 'text-slate-800');
+                                const notesClass = asg.completed
+                                    ? 'line-through text-slate-500'
+                                    : (isSpace ? 'text-slate-400' : 'text-slate-500');
+                                const checkboxClass = asg.completed
+                                    ? 'bg-emerald-500 border-emerald-500 text-white'
+                                    : (isSpace ? 'border-slate-500 hover:border-indigo-400 bg-slate-900' : 'border-slate-400 hover:border-indigo-600 bg-white');
+
+                                return `
+                                    <div class="group relative rounded-xl border ${cardClass} p-3 transition-all">
+                                        <div class="flex items-start gap-2.5">
+                                            <button type="button" class="toggle-asg-btn mt-0.5 w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition ${checkboxClass}"
+                                                data-class-id="${cls.id}" data-asg-id="${asg.id}" aria-label="Toggle completed">
+                                                ${asg.completed ? `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>` : ''}
+                                            </button>
+
+                                            <div class="flex-1 min-w-0">
+                                                <div class="flex items-start justify-between gap-2">
+                                                    <p class="text-sm font-semibold leading-snug break-words ${asgTitleClass}">
+                                                        ${escapeHtml(asg.title)}
+                                                    </p>
+                                                    <div class="flex items-center gap-0.5 opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shrink-0">
+                                                        <button type="button" class="edit-asg-btn p-1 rounded ${isSpace ? 'text-slate-400 hover:text-indigo-300 hover:bg-indigo-500/20' : 'text-slate-400 hover:text-indigo-600 hover:bg-indigo-50'}" data-class-id="${cls.id}" data-asg-id="${asg.id}" title="Edit assignment">
+                                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                                                        </button>
+                                                        <button type="button" class="delete-asg-btn p-1 rounded ${isSpace ? 'text-slate-400 hover:text-rose-400 hover:bg-rose-500/20' : 'text-slate-400 hover:text-rose-600 hover:bg-rose-50'}" data-class-id="${cls.id}" data-asg-id="${asg.id}" title="Delete assignment">
+                                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                                                        </button>
+                                                    </div>
+                                                </div>
+
+                                                ${asg.notes ? `
+                                                    <p class="text-xs mt-1 line-clamp-2 ${notesClass}">
+                                                        ${escapeHtml(asg.notes)}
+                                                    </p>
+                                                ` : ''}
+
+                                                <div class="mt-2.5 flex items-center justify-between">
+                                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] border ${dueInfo.badgeClass}">
+                                                        <svg class="w-3 h-3 opacity-75" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                                        </svg>
+                                                        <span>${dueInfo.label}</span>
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </section>
+                `;
+
+                if (index < state.classes.length - 1) {
+                    const strokeClass = isSpace ? 'stroke-indigo-400/80' : 'stroke-slate-700/70';
+                    const dotClass = isSpace ? 'fill-indigo-300' : 'fill-slate-700/70';
+                    const glowStyle = isSpace ? 'style="filter: drop-shadow(0 0 6px rgba(129, 140, 248, 0.75));"' : '';
+                    html += `
+                        <div class="connector-group self-center shrink-0 flex items-center justify-center px-1 sm:px-2 select-none" aria-hidden="true">
+                            <svg class="w-12 sm:w-16 h-10 overflow-visible" viewBox="0 0 72 32" fill="none" ${glowStyle}>
+                                <path class="wavy-line ${strokeClass}" d="M 2 16 Q 14 4, 24 16 T 46 16 T 70 16" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+                                <circle cx="3" cy="16" r="2.5" class="${dotClass}"/>
+                                <circle cx="69" cy="16" r="2.5" class="${dotClass}"/>
+                            </svg>
+                        </div>
+                    `;
+                }
+            });
+
+            const ghostStroke = isSpace ? 'stroke-indigo-400/50' : 'stroke-slate-400/80';
+            const ghostCardClass = isSpace
+                ? 'w-[240px] sm:w-[260px] min-h-[340px] shrink-0 rounded-2xl border-2 border-dashed border-indigo-400/40 bg-slate-900/55 hover:bg-slate-900/85 hover:border-indigo-400 text-slate-300 hover:text-indigo-200 transition-all flex flex-col items-center justify-center gap-2.5 p-6 group backdrop-blur-xs'
+                : 'w-[240px] sm:w-[260px] min-h-[340px] shrink-0 rounded-2xl border-2 border-dashed border-slate-400/80 bg-white/60 hover:bg-white/95 hover:border-indigo-500 text-slate-500 hover:text-indigo-600 transition-all flex flex-col items-center justify-center gap-2.5 p-6 group';
+            const ghostIconBg = isSpace
+                ? 'w-11 h-11 rounded-2xl bg-indigo-500/20 group-hover:bg-indigo-500/30 text-indigo-300 flex items-center justify-center transition-colors'
+                : 'w-11 h-11 rounded-2xl bg-slate-200/70 group-hover:bg-indigo-100 flex items-center justify-center transition-colors';
+
+            html += `
+                <div class="connector-group self-center shrink-0 flex items-center justify-center px-1 sm:px-2 select-none" aria-hidden="true">
+                    <svg class="w-10 sm:w-12 h-10 overflow-visible" viewBox="0 0 56 32" fill="none">
+                        <path class="wavy-line ${ghostStroke}" stroke-dasharray="4 4" d="M 2 16 Q 16 6, 28 16 T 54 16" stroke-width="2" stroke-linecap="round" fill="none"/>
+                    </svg>
+                </div>
+                <button type="button" id="board-add-class-card" class="${ghostCardClass}">
+                    <div class="${ghostIconBg}">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                        </svg>
+                    </div>
+                    <span class="font-semibold text-sm">Add Another Class</span>
+                    <span class="text-xs ${isSpace ? 'text-slate-400' : 'text-slate-400'} text-center">Create a new connected column</span>
+                </button>
+            `;
+
+            row.innerHTML = html;
+            attachBoardEventListeners();
+        }
+
+        function attachBoardEventListeners() {
+            const boardAddBtn = document.getElementById('board-add-class-card');
+            if (boardAddBtn) boardAddBtn.addEventListener('click', () => openClassModal());
+
+            document.querySelectorAll('.edit-class-btn, .edit-class-trigger').forEach(el => {
+                el.addEventListener('click', () => openClassModal(el.dataset.classId));
+            });
+
+            document.querySelectorAll('.delete-class-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const cls = state.classes.find(c => c.id === btn.dataset.classId);
+                    if (!cls) return;
+                    openConfirm(
+                        `Delete "${cls.name}"?`,
+                        'This will remove the class column and all of its assignments.',
+                        () => {
+                            state.classes = state.classes.filter(c => c.id !== cls.id);
+                            saveAllState();
+                            renderAllViews();
+                            showToast(`Deleted ${cls.name}`);
+                        }
+                    );
+                });
+            });
+
+            document.querySelectorAll('.add-assignment-btn').forEach(btn => {
+                btn.addEventListener('click', () => openAssignmentModal(btn.dataset.classId));
+            });
+
+            document.querySelectorAll('.edit-asg-btn').forEach(btn => {
+                btn.addEventListener('click', () => openAssignmentModal(btn.dataset.classId, btn.dataset.asgId));
+            });
+
+            document.querySelectorAll('.delete-asg-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const cls = state.classes.find(c => c.id === btn.dataset.classId);
+                    if (!cls) return;
+                    cls.assignments = cls.assignments.filter(a => a.id !== btn.dataset.asgId);
+                    saveAllState();
+                    renderAllViews();
+                    showToast('Assignment removed');
+                });
+            });
+        }
+
+        function handleToggleAssignment(classId, asgId) {
+            const cls = state.classes.find(c => c.id === classId);
+            if (!cls) return;
+            const asg = cls.assignments.find(a => a.id === asgId);
+            if (!asg) return;
+            asg.completed = !asg.completed;
+            saveAllState();
+            renderAllViews();
+            showToast(asg.completed ? 'Marked complete!' : 'Marked pending');
+        }
+
+        /* =========================================================
+           4. UNIFIED MONTHLY CALENDAR ENGINE (Synced with Classes)
+           ========================================================= */
+        function renderCalendar() {
+            const isSpace = state.theme === 'space';
+            const gridCard = document.getElementById('calendar-grid-card');
+            const agendaCard = document.getElementById('calendar-agenda-card');
+            const prevBtn = document.getElementById('cal-prev-btn');
+            const todayBtn = document.getElementById('cal-today-btn');
+            const nextBtn = document.getElementById('cal-next-btn');
+
+            if (isSpace) {
+                gridCard.className = 'lg:col-span-2 rounded-2xl border border-indigo-500/30 bg-slate-900/82 p-4 sm:p-6 backdrop-blur-md shadow-xl text-slate-100';
+                agendaCard.className = 'rounded-2xl border border-indigo-500/30 bg-slate-900/82 p-5 backdrop-blur-md shadow-xl text-slate-100';
+                [prevBtn, todayBtn, nextBtn].forEach(b => {
+                    b.className = 'px-3 py-1.5 rounded-xl border border-slate-700 bg-slate-950/80 text-slate-200 hover:border-indigo-400 text-xs font-semibold transition';
+                });
+            } else {
+                gridCard.className = 'lg:col-span-2 rounded-2xl border border-slate-300 bg-white/95 p-4 sm:p-6 backdrop-blur-md shadow-sm text-slate-900';
+                agendaCard.className = 'rounded-2xl border border-slate-300 bg-white/95 p-5 backdrop-blur-md shadow-sm text-slate-900';
+                [prevBtn, todayBtn, nextBtn].forEach(b => {
+                    b.className = 'px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 text-xs font-semibold transition';
+                });
+            }
+
+            const monthDate = new Date(state.calYear, state.calMonth, 1);
+            document.getElementById('cal-month-title').textContent = monthDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+            // Map all assignments by YYYY-MM-DD
+            const tasksByDate = {};
+            state.classes.forEach(cls => {
+                const colorObj = CLASS_COLORS.find(c => c.id === cls.color) || CLASS_COLORS[0];
+                cls.assignments.forEach(asg => {
+                    if (!asg.dueDate) return;
+                    if (!tasksByDate[asg.dueDate]) tasksByDate[asg.dueDate] = [];
+                    tasksByDate[asg.dueDate].push({
+                        classId: cls.id,
+                        className: cls.name,
+                        colorObj,
+                        asg
+                    });
+                });
+            });
+
+            const firstWeekday = monthDate.getDay();
+            const daysInMonth = new Date(state.calYear, state.calMonth + 1, 0).getDate();
+            const daysGrid = document.getElementById('cal-days-grid');
+            let cellsHtml = '';
+
+            // Leading blank cells
+            for (let b = 0; b < firstWeekday; b++) {
+                cellsHtml += `<div class="min-h-[84px] sm:min-h-[96px] rounded-xl opacity-25 border border-transparent"></div>`;
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const iso = `${state.calYear}-${String(state.calMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const dayTasks = tasksByDate[iso] || [];
+                const isToday = iso === todayISO;
+                const isSelected = iso === state.calSelectedDate;
+
+                let cellBg = isSpace
+                    ? 'bg-slate-950/75 border-slate-800/90 hover:border-indigo-400/60'
+                    : 'bg-slate-50/80 border-slate-200 hover:border-indigo-400';
+
+                if (isSelected) {
+                    cellBg = isSpace
+                        ? 'bg-indigo-950/70 border-indigo-400 ring-2 ring-indigo-400/40'
+                        : 'bg-indigo-50/90 border-indigo-500 ring-2 ring-indigo-500/25';
+                }
+
+                const dayNumBadge = isToday
+                    ? 'w-6 h-6 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center text-xs'
+                    : 'text-xs font-semibold opacity-85 px-1';
+
+                cellsHtml += `
+                    <button type="button" data-cal-date="${iso}" class="cal-day-cell text-left min-h-[84px] sm:min-h-[98px] rounded-xl border ${cellBg} p-1.5 sm:p-2 flex flex-col justify-between transition-all overflow-hidden">
+                        <div class="flex items-center justify-between w-full">
+                            <span class="${dayNumBadge}">${day}</span>
+                            ${dayTasks.length > 0 ? `<span class="text-[10px] font-bold opacity-70">${dayTasks.length}</span>` : ''}
+                        </div>
+                        <div class="w-full space-y-1 mt-1">
+                            ${dayTasks.slice(0, 2).map(t => {
+                                const pillStyle = isSpace ? t.colorObj.calTag : t.colorObj.calTagLight;
+                                return `
+                                    <div class="px-1.5 py-0.5 rounded text-[10px] font-medium truncate border ${pillStyle} ${t.asg.completed ? 'line-through opacity-55' : ''}">
+                                        ${escapeHtml(t.asg.title)}
+                                    </div>
+                                `;
+                            }).join('')}
+                            ${dayTasks.length > 2 ? `<div class="text-[10px] font-semibold opacity-70 px-1">+${dayTasks.length - 2} more</div>` : ''}
+                        </div>
+                    </button>
+                `;
+            }
+
+            daysGrid.innerHTML = cellsHtml;
+
+            daysGrid.querySelectorAll('.cal-day-cell').forEach(cell => {
+                cell.addEventListener('click', () => {
+                    state.calSelectedDate = cell.dataset.calDate;
+                    renderCalendar();
+                });
+            });
+
+            // Render Selected Day Agenda Panel
+            const [sy, sm, sd] = state.calSelectedDate.split('-').map(Number);
+            const selDateObj = new Date(sy, sm - 1, sd);
+            document.getElementById('cal-selected-date-label').textContent = selDateObj.toLocaleDateString('en-US', {
+                weekday: 'long', month: 'short', day: 'numeric', year: 'numeric'
+            });
+
+            const selectedTasks = tasksByDate[state.calSelectedDate] || [];
+            const agendaList = document.getElementById('cal-day-tasks');
+
+            if (selectedTasks.length === 0) {
+                agendaList.innerHTML = `
+                    <div class="rounded-xl border border-dashed ${isSpace ? 'border-slate-700 bg-slate-950/50 text-slate-400' : 'border-slate-300 bg-slate-50 text-slate-500'} p-6 text-center">
+                        <p class="text-xs font-medium">Nothing due on this date.</p>
+                        <button type="button" id="cal-empty-add-btn" class="mt-2 text-xs font-semibold text-indigo-400 hover:underline">
+                            + Schedule an assignment for ${selDateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                        </button>
+                    </div>
+                `;
+                const emptyAdd = document.getElementById('cal-empty-add-btn');
+                if (emptyAdd) emptyAdd.addEventListener('click', () => openAssignmentModal(null, null, state.calSelectedDate));
+            } else {
+                agendaList.innerHTML = selectedTasks.map(item => {
+                    const rowSurface = isSpace
+                        ? 'bg-slate-950/80 border-slate-700/80'
+                        : 'bg-slate-50 border-slate-200';
+                    const checkboxClass = item.asg.completed
+                        ? 'bg-emerald-500 border-emerald-500 text-white'
+                        : (isSpace ? 'border-slate-500 hover:border-indigo-400 bg-slate-900' : 'border-slate-400 hover:border-indigo-600 bg-white');
+
+                    return `
+                        <div class="rounded-xl border ${rowSurface} p-3 flex items-start gap-2.5">
+                            <button type="button" class="toggle-asg-btn mt-0.5 w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition ${checkboxClass}"
+                                data-class-id="${item.classId}" data-asg-id="${item.asg.id}">
+                                ${item.asg.completed ? `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>` : ''}
+                            </button>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-sm font-semibold ${item.asg.completed ? 'line-through opacity-55' : ''}">
+                                    ${escapeHtml(item.asg.title)}
+                                </p>
+                                ${item.asg.notes ? `<p class="text-xs opacity-75 mt-0.5">${escapeHtml(item.asg.notes)}</p>` : ''}
+                                <div class="mt-2 flex items-center gap-2">
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${isSpace ? item.colorObj.calTag : item.colorObj.calTagLight}">
+                                        <span class="w-1.5 h-1.5 rounded-full ${item.colorObj.dot}"></span>
+                                        <span>${escapeHtml(item.className)}</span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        function renderAllViews() {
+            applyTheme();
+
+            // Update global counters in header
+            let totalPending = 0;
+            let totalDueSoon = 0;
+            state.classes.forEach(cls => {
+                cls.assignments.forEach(asg => {
+                    if (!asg.completed) {
+                        totalPending++;
+                        if (analyzeDueDate(asg.dueDate, false).isDueSoon) totalDueSoon++;
+                    }
+                });
+            });
+            document.getElementById('stat-pending').textContent = totalPending;
+            document.getElementById('stat-due-soon').textContent = totalDueSoon;
+
+            renderBoard();
+            renderCalendar();
+        }
+
+        /* =========================================================
+           5. MATHCRAFT AP PRECALCULUS ENGINE (Namespaced under window.MC)
+           ========================================================= */
+        (function initMathCraftModule() {
+            const $ = id => document.getElementById('mc-' + id);
+            const ri = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+            const pk = a => a[Math.floor(Math.random() * a.length)];
+            const shuf = a => { const c = [...a]; for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c; };
+            const m = n => n < 0 ? '−' + (-n) : '' + n;
+            const F = (n, d) => `<span class="fr"><span>${n}</span><span>${d}</span></span>`;
+            const gcd = (a, b) => b ? gcd(b, a % b) : a;
+            const R = (n, d) => { const g = gcd(n, d); return d / g === 1 ? '' + n / g : `${n / g}/${d / g}`; };
+            const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            const norm = s => String(s).toLowerCase().replace(/\s+/g, '').replace(/[−–]/g, '-').replace(/[·×]/g, '*').replace(/²/g, '^2').replace(/³/g, '^3').replace(/⁴/g, '^4');
+            const nums = s => (String(s).replace(/[−–]/g, '-').match(/-?\d+(?:\.\d+)?(?:\/\d+)?/g) || []).map(t => { const [a, b] = t.split('/'); return b ? +a / +b : +a; });
+            const same = (a, b) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < 1e-6);
+            function toNum(s) { const t = norm(s).replace(/^[a-z]=/, ''); const x = t.match(/^(-?\d+(?:\.\d+)?)(?:\/(-?\d+(?:\.\d+)?))?$/); return x ? (x[2] ? +x[1] / +x[2] : +x[1]) : NaN; }
+
+            const CURR = [
+                {
+                    id: '1A', t: 'Unit 1A · Polynomials, rates & complex zeros', tp: [
+                        { id: 1, t: 'Matching average rate of change' }, { id: 2, t: 'Instantaneous rate approximation', calc: 'Calculator' }, { id: 3, t: 'Multiplicity & complex conjugate degree' },
+                        { id: 4, t: 'Remainder theorem & synthetic division', enr: 1 }, { id: 5, t: 'Odd symmetry & quadratic 3-point models' }
+                    ]
+                },
+                {
+                    id: '1B', t: 'Unit 1B · Rational functions & forms', tp: [
+                        { id: 6, t: 'Slant asymptotes via long division' }, { id: 7, t: 'Holes vs. vertical asymptotes' }, { id: 8, t: 'Rational sign-chart inequalities' },
+                        { id: 9, t: 'Binomial theorem: a specific term', enr: 1 }, { id: 10, t: 'Partial fractions & transformed asymptotes', enr: 1 }
+                    ]
+                },
+                {
+                    id: '2A', t: 'Unit 2A · Sequences, series & exponentials', tp: [
+                        { id: 11, t: 'Common-base exponential equations' }, { id: 12, t: 'Arithmetic sequence term recovery' }, { id: 13, t: '2-point exponential interpolation' },
+                        { id: 14, t: 'Half-life & growth models' }, { id: 15, t: 'Infinite geometric series sums', enr: 1 }
+                    ]
+                },
+                {
+                    id: '2B', t: 'Unit 2B · Logs, log equations & models', tp: [
+                        { id: 16, t: 'Expanding logs with radicals & powers' }, { id: 17, t: 'Log equations with domain checks' }, { id: 18, t: 'Quadratic-form exponential equations' },
+                        { id: 19, t: 'Inverse functions & concavity' }, { id: 20, t: 'Table growth identification' }
+                    ]
+                }
+            ];
+            const ALL = CURR.flatMap(u => u.tp.map(t => t.id));
+            const meta = id => { for (const u of CURR) { const t = u.tp.find(x => x.id === id); if (t) return { u: u.id, t: t.t, calc: t.calc || 'No calculator' }; } };
+
+            function opts(c, bad) {
+                const u = [c]; for (const b of bad) if (!u.includes(b)) u.push(b);
+                const numeric = /^[−-]?\d+(\.\d+)?$/.test(c), n = parseFloat(String(c).replace('−', '-'));
+                const pads = numeric ? [1, -1, 2, -2, 3, -3, 5, -5].map(k => m(n + k)) : ['None of these', 'Cannot be determined', 'All of these'];
+                for (const p of pads) { if (u.length >= 4) break; if (!u.includes(p)) u.push(p); }
+                const ch = shuf(u.slice(0, 4)); return { ch, ci: ch.indexOf(c) };
+            }
+            function Q(id, o) { const { ch, ci } = opts(o.ch, o.bad); return { id, ...meta(id), p: o.p, eq: o.eq, ch, ci, correct: o.ch, canon: o.canon, acc: o.acc || [o.canon], fn: o.fn, h: o.h, s: o.s }; }
+            function grade(q, raw) {
+                if (q.fn) return !!q.fn(raw);
+                const u = norm(raw); if (q.acc.some(a => norm(a) === u)) return true;
+                const a = toNum(raw), c = toNum(q.canon); return isFinite(a) && isFinite(c) && Math.abs(a - c) < 0.011;
+            }
+            const sub = (a, b) => `${a}<sub>${b}</sub>`;
+            const G = {
+                1: () => {
+                    const c = pk([4, 7, 9, 12]), k = pk([-3, -5, -6]), x2 = k + 5; return Q(1, {
+                        p: `Let f(x) = x² − ${c}. The average rate of change of f on [4, k] (k ≠ 4) equals its average rate of change on [−1, ${x2}]. What is k?`,
+                        eq: `${F('f(k) − f(4)', 'k − 4')} = ${F(`f(${x2}) − f(−1)`, `${x2} − (−1)`)}`,
+                        ch: `k = ${m(k)}`, bad: [`k = ${m(-k)}`, `k = ${m(k - 2)}`, `k = ${m(k + 4)}`], canon: `${k}`, acc: [`${k}`, `k=${k}`],
+                        h: [`For f(x) = x² − ${c}, the average rate of change on [p, q] simplifies to p + q.`, `Set k + 4 equal to −1 + ${x2}, then solve for k.`],
+                        s: [`Right side: −1 + ${x2} = ${x2 - 1}.`, `Left side: (k² − 16)/(k − 4) = k + 4.`, `k + 4 = ${x2 - 1}, so k = ${k}.`]
+                    });
+                },
+                2: () => {
+                    const a = pk([2, 3, 4]), x0 = pk([-1, 2]), sl = 2 * a * x0 - 1, L = (x0 - .01).toFixed(2), Rr = (x0 + .01).toFixed(2); return Q(2, {
+                        p: `Let f(x) = ${a}x² − x. Using the symmetric difference quotient on [${L}, ${Rr}], approximate the instantaneous rate of change of f at x = ${x0}.`,
+                        eq: `f(x) = ${a}x² − x, at x = ${x0}`, ch: `${m(sl)}`, bad: [m(-sl), m(sl + 2), m(a * x0)], canon: `${sl}`,
+                        h: [`Compute ${F(`f(${Rr}) − f(${L})`, `${Rr} − (${L})`)}.`, `The symmetric quotient of a quadratic is exact: it equals 2(${a})x − 1 at x = ${x0}.`],
+                        s: [`Evaluate f(${L}) and f(${Rr}) and divide their difference by 0.02.`, `The result simplifies to 2(${a})(${x0}) − 1 = ${sl}.`]
+                    });
+                },
+                3: () => {
+                    const m1 = pk([2, 3]), m2 = pk([2, 3, 4]), d = m1 + m2 + 4; return Q(3, {
+                        p: `A polynomial P(x) with real coefficients has zeros x = 3 (multiplicity ${m1}), x = −4 (multiplicity ${m2}), x = 2i, and x = 5 − 3i. What is the least possible degree of P(x)?`,
+                        eq: `3 (mult. ${m1}),  −4 (mult. ${m2}),  2i,  5 − 3i`, ch: `${d}`, bad: [`${m1 + m2 + 2}`, `${m1 + m2 + 1}`, `${d + 2}`], canon: `${d}`,
+                        h: [`Non-real zeros of a real polynomial come in conjugate pairs, so −2i and 5 + 3i are also zeros.`, `Add all multiplicities: ${m1} + ${m2} + 2 + 2.`],
+                        s: [`Real zeros contribute ${m1} + ${m2} = ${m1 + m2}.`, `2i needs −2i (adds 2).`, `5 − 3i needs 5 + 3i (adds 2). Least degree = ${d}.`]
+                    });
+                },
+                4: () => {
+                    const a = pk([3, 4, 5]), c = pk([4, 7, 9]), r = 27 * a - 30 - c; return Q(4, {
+                        p: `Use the Remainder Theorem to find the remainder when P(x) = ${a}x³ − 8x² + 14x − ${c} is divided by (x − 3).`,
+                        eq: F(`${a}x³ − 8x² + 14x − ${c}`, 'x − 3'), ch: `${r}`, bad: [`${r + 12}`, m(-r), `${r - 9}`], canon: `${r}`,
+                        h: [`The remainder equals P(3).`, `Compute ${a}(27) − 8(9) + 14(3) − ${c}.`],
+                        s: [`Divisor x − 3 gives x = 3.`, `P(3) = ${27 * a} − 72 + 42 − ${c} = ${r}.`]
+                    });
+                },
+                5: () => {
+                    if (ri(1, 2) === 1) {
+                        const a = pk([3, 4, 5]), b = pk([6, 7, 8]); return Q(5, {
+                            p: `Suppose f is an odd polynomial function and f(−${a}) = ${b} is a local minimum. Which statement must be true?`,
+                            eq: `f(−x) = −f(x),  f(−${a}) = ${b} (local minimum)`, ch: `f(${a}) = −${b} is a local maximum`,
+                            bad: [`f(${a}) = −${b} is a local minimum`, `f(${a}) = ${b} is a local minimum`, `f(${a}) = ${b} is a local maximum`],
+                            canon: `f(${a}) = -${b} is a local maximum`, fn: s => /max/i.test(s) && !/min/i.test(s),
+                            h: [`An odd function is symmetric about the origin: (−x, y) maps to (x, −y).`, `Negating y-values turns a valley into a peak.`],
+                            s: [`Odd symmetry: f(${a}) = −f(−${a}) = −${b}.`, `The reflection through the origin flips the minimum into a local maximum at x = ${a}.`]
+                        });
+                    }
+                    const c = pk([15, 25, 35]), b = pk([-6, -8, -10]), y4 = 8 + 4 * b + c, y12 = 72 + 12 * b + c; return Q(5, {
+                        p: `A quadratic model C(t) = at² + bt + c satisfies C(0) = ${c}, C(4) = ${m(y4)}, and C(12) = ${m(y12)}. Find a, b, and c.`,
+                        eq: `C(0) = ${c},  C(4) = ${m(y4)},  C(12) = ${m(y12)}`, ch: `a = 0.5, b = ${m(b)}, c = ${c}`,
+                        bad: [`a = −0.5, b = ${m(-b)}, c = ${c}`, `a = 1, b = ${m(b)}, c = ${c}`, `a = 0.5, b = ${m(b + 2)}, c = ${c}`],
+                        canon: `a=0.5, b=${b}, c=${c}`, fn: s => same(nums(s), [0.5, b, c]),
+                        h: [`C(0) = c, so c = ${c}.`, `Substitute c into the other two equations and eliminate b.`],
+                        s: [`C(0) gives c = ${c}.`, `16a + 4b = ${y4 - c} and 144a + 12b = ${y12 - c}.`, `Multiply the first by −3 and add: 96a = 48, so a = 0.5 and b = ${b}.`]
+                    });
+                },
+                6: () => {
+                    const b = pk([2, 3, 4]), q = pk([-2, -1, 1, 2]), n2 = b + q, sg = q >= 0 ? `+ ${q}` : `− ${-q}`; return Q(6, {
+                        p: `Find the equation of the slant asymptote of f(x).`, eq: `f(x) = ${F(`x³ + ${n2}x² − 4x − 7`, `x² + ${b}x`)}`,
+                        ch: `y = x ${sg}`, bad: [`y = x + ${b + 1}`, `y = x ${q >= 0 ? `− ${q + 1}` : `+ ${-q}`}`, `y = ${n2}x − 7`], canon: `y = x ${sg}`,
+                        acc: [`y=x${q >= 0 ? '+' + q : q}`, `x${q >= 0 ? '+' + q : q}`],
+                        h: [`The numerator has degree 3 and the denominator degree 2, so use long division.`, `x³ ÷ x² = x. Subtract x(x² + ${b}x) and divide again.`],
+                        s: [`x³ ÷ x² = x. Subtracting x³ + ${b}x² leaves ${q}x² − 4x − 7.`, `${q}x² ÷ x² = ${q}.`, `The remainder fraction tends to 0, so the slant asymptote is y = x ${sg}.`]
+                    });
+                },
+                7: () => {
+                    const h = pk([2, 3, 4]), v = pk([5, 6, 7]), hy = '−' + F('1', `${v - h}`); return Q(7, {
+                        p: `Identify the removable discontinuity (hole) and the vertical asymptote of g(x).`, eq: `g(x) = ${F(`x − ${h}`, `x² − ${h + v}x + ${h * v}`)}`,
+                        ch: `Hole at (${h}, ${hy}), vertical asymptote at x = ${v}`,
+                        bad: [`Vertical asymptotes at x = ${h} and x = ${v}, no holes`, `Hole at x = ${v}, vertical asymptote at x = ${h}`, `Hole at (${h}, 0), vertical asymptote at x = −${v}`],
+                        canon: `hole x=${h}, VA x=${v}`, fn: s => { const a = nums(s), i = a.indexOf(h), j = a.indexOf(v); return i >= 0 && j > i; },
+                        h: [`Factor the denominator: (x − ${h})(x − ${v}).`, `The cancelled factor (x − ${h}) is the hole; find its y-value in 1/(x − ${v}).`],
+                        s: [`g(x) = ${F(`x − ${h}`, `(x − ${h})(x − ${v})`)} = ${F('1', `x − ${v}`)} for x ≠ ${h}.`, `Hole at x = ${h}, y = ${hy}.`, `The remaining zero x = ${v} is a vertical asymptote.`]
+                    });
+                },
+                8: () => {
+                    const z = pk([5, 6, 7]), v = pk([-4, -3, -2]); return Q(8, {
+                        p: `Solve the rational inequality. Write the solution in interval notation.`, eq: `${F(`${2 * z} − 2x`, `3x + ${-3 * v}`)} ≥ 0`,
+                        ch: `(${m(v)}, ${z}]`, bad: [`(−∞, ${m(v)}) ∪ [${z}, ∞)`, `[${m(v)}, ${z}]`, `(−∞, ${m(v)})`], canon: `(${v},${z}]`,
+                        h: [`Critical points: x = ${z} (zero of the numerator, included) and x = ${v} (denominator is zero, so excluded).`, `Test x = 0: ${F(2 * z, -3 * v)} is positive.`],
+                        s: [`Critical points: x = ${m(v)} (open) and x = ${z} (closed).`, `Signs: negative on (−∞, ${m(v)}), positive on (${m(v)}, ${z}), negative on (${z}, ∞).`, `So the solution is (${m(v)}, ${z}].`]
+                    });
+                },
+                9: () => {
+                    const a = pk([2, 3]), b = pk([-2, -3]), c = 5 * a ** 4 * b; return Q(9, {
+                        p: `Find the 2nd term in the expansion of (${a}x − ${-b})⁵ in descending powers of x.`, eq: `(${a}x − ${-b})⁵`,
+                        ch: `${m(c)}x⁴`, bad: [`${m(-c)}x⁴`, `${m(a ** 4 * b)}x⁴`, `${m(5 * a * b)}x⁴`], canon: `${c}x^4`,
+                        h: [`In (A + B)⁵ the 2nd term is C(5, 1) · A⁴ · B.`, `Use A = ${a}x and B = ${b}.`],
+                        s: [`C(5, 1) = 5.`, `(${a}x)⁴ = ${a ** 4}x⁴ and B = ${b}.`, `5 · ${a ** 4}x⁴ · (${b}) = ${c}x⁴.`]
+                    });
+                },
+                10: () => {
+                    if (ri(1, 2) === 1) {
+                        const A = pk([3, 4]), B = pk([5, 6]), nx = A + B, nc = 5 * A + 3 * B; return Q(10, {
+                            p: `Find the constants A and B in the partial fraction decomposition.`, eq: `${F(`${nx}x + ${nc}`, '(x + 3)(x + 5)')} = ${F('A', 'x + 3')} + ${F('B', 'x + 5')}`,
+                            ch: `A = ${A}, B = ${B}`, bad: [`A = ${B}, B = ${A}`, `A = ${A + 1}, B = ${B - 1}`, `A = −${A}, B = ${B}`], canon: `A=${A}, B=${B}`, fn: s => same(nums(s), [A, B]),
+                            h: [`Clear denominators: ${nx}x + ${nc} = A(x + 5) + B(x + 3).`, `Let x = −3 to isolate A and x = −5 to isolate B.`],
+                            s: [`${nx}x + ${nc} = A(x + 5) + B(x + 3).`, `x = −3: ${-3 * nx + nc} = 2A, so A = ${A}.`, `x = −5: ${-5 * nx + nc} = −2B, so B = ${B}.`]
+                        });
+                    }
+                    const va = pk([3, 4]), ha = pk([6, 8]), nv = va + 2, nh = -ha / 2 + 5; return Q(10, {
+                        p: `f(x) has a vertical asymptote at x = ${va} and a horizontal asymptote at y = ${ha}. Find the asymptotes of g(x) = −(1/2)f(x − 2) + 5.`,
+                        eq: `g(x) = −${F('1', '2')}f(x − 2) + 5`, ch: `VA: x = ${nv}, HA: y = ${nh}`,
+                        bad: [`VA: x = ${va - 2}, HA: y = ${nh}`, `VA: x = ${nv}, HA: y = ${ha / 2 + 5}`, `VA: x = 2, HA: y = ${-ha / 2}`], canon: `VA x=${nv}, HA y=${nh}`, fn: s => same(nums(s), [nv, nh]),
+                        h: [`The shift x − 2 moves the vertical asymptote 2 units right.`, `The horizontal asymptote follows y → −(1/2)y + 5.`],
+                        s: [`Vertical asymptote: x = ${va} + 2 = ${nv}.`, `Horizontal asymptote: y = −(1/2)(${ha}) + 5 = ${nh}.`]
+                    });
+                },
+                11: () => {
+                    const a = pk([2, 3]), b = pk([1, 2]), c = pk([3, 4, 5]), pr = R(c, a); return Q(11, {
+                        p: `Find the product of all real solutions of the equation.`, eq: `${F(`${2 ** a}<sup>x²</sup>`, `${2 ** c}`)} = ${2 ** b}<sup>x</sup>`,
+                        ch: `−${pr}`, bad: [pr, `−${R(c, a + 1)}`, R(b, a)], canon: `-${pr}`,
+                        h: [`Write every power with base 2.`, `Equate exponents: ${a}x² − ${c} = ${b}x. The product of the roots is c/a.`],
+                        s: [`${F(`2<sup>${a}x²</sup>`, `2<sup>${c}</sup>`)} = 2<sup>${b}x</sup> gives 2<sup>${a}x² − ${c}</sup> = 2<sup>${b}x</sup>.`, `So ${a}x² − ${b}x − ${c} = 0.`, `By Vieta’s formulas the product of the roots is −${c}/${a} = −${pr}.`]
+                    });
+                },
+                12: () => {
+                    const d = pk([9, 11, 13]), a10 = pk([60, 72, 84]), a50 = a10 + 40 * d, a1 = a10 - 9 * d; return Q(12, {
+                        p: `In an arithmetic sequence the 10th term is ${a10} and the 50th term is ${a50}. Find the 1st term.`, eq: `${sub('a', 10)} = ${a10},  ${sub('a', 50)} = ${a50}`,
+                        ch: `${a1}`, bad: [`${a1 - d}`, `${a1 + d}`, `${d}`], canon: `${a1}`, acc: [`${a1}`, `a1=${a1}`],
+                        h: [`d = (${a50} − ${a10}) / 40.`, `Use ${sub('a', 10)} = ${sub('a', 1)} + 9d.`],
+                        s: [`d = ${a50 - a10}/40 = ${d}.`, `${a10} = ${sub('a', 1)} + 9(${d}), so ${sub('a', 1)} = ${a1}.`]
+                    });
+                },
+                13: () => {
+                    const y2 = pk([36, 48, 64, 80]), y4 = y2 / 4, y3 = y2 / 2; return Q(13, {
+                        p: `An exponential function f(x) = a·b<sup>x</sup> (b > 0) passes through (2, ${y2}) and (4, ${y4}). Find f(3).`, eq: `f(2) = ${y2},  f(4) = ${y4}`,
+                        ch: `${y3}`, bad: [`${(y2 + y4) / 2}`, `${y4 / 2}`, `${y2 - 8}`], canon: `${y3}`,
+                        h: [`x = 3 is halfway between 2 and 4, so f(3) is the geometric mean of f(2) and f(4).`, `Or find b² = ${y4}/${y2} = 1/4, so b = 1/2.`],
+                        s: [`b² = ${y4}/${y2} = 1/4, so b = 1/2.`, `f(3) = f(2)·b = ${y2}·(1/2) = ${y3}.`]
+                    });
+                },
+                14: () => {
+                    const i = pk([50, 75, 100]), h = pk([24, 36, 48]); return Q(14, {
+                        p: `A sample starts with ${i} grams of a substance with a half-life of ${h} hours. Which function models the remaining mass A(t) after t hours?`, eq: `Initial mass ${i} g,  half-life ${h} hours`,
+                        ch: `A(t) = ${i}·(0.5)<sup>t/${h}</sup>`, bad: [`A(t) = ${i}·(0.5)<sup>t</sup>`, `A(t) = ${i}·(0.5)<sup>${h}t</sup>`, `A(t) = ${i}·(1.5)<sup>t/${h}</sup>`],
+                        canon: `${i}(0.5)^(t/${h})`, fn: s => { const f = x => norm(x).replace(/^a\(t\)=/, '').replace(/[*·]/g, '').replace(/\(0\.5\)/g, '0.5'); return f(s) === f(`${i}(0.5)^(t/${h})`); },
+                        h: [`The mass is multiplied by 0.5 once every ${h} hours.`, `After t hours, t/${h} half-lives have passed.`],
+                        s: [`Initial value ${i}, decay base 0.5.`, `Put t/${h} in the exponent: A(t) = ${i}·(0.5)<sup>t/${h}</sup>.`]
+                    });
+                },
+                15: () => {
+                    const a = pk([60, 90, 120]), s = a / .75; return Q(15, {
+                        p: `Find the sum of the convergent infinite geometric series.`, eq: `∑<sub>n=0</sub><sup>∞</sup> ${a}(0.25)<sup>n</sup>`,
+                        ch: `${s}`, bad: [`${a * 1.25}`, `${a / .25}`, `${a * .75}`], canon: `${s}`,
+                        h: [`Since |r| = 0.25 < 1, the sum is ${F(sub('a', 1), '1 − r')}.`, `The first term (n = 0) is ${a}.`],
+                        s: [`${sub('a', 1)} = ${a} and r = 0.25.`, `S = ${F(a, '1 − 0.25')} = ${F(a, '0.75')} = ${s}.`]
+                    });
+                },
+                16: () => {
+                    const b = pk([3, 5, 7]), p = pk([3, 4]), q = pk([5, 7]), r = pk([2, 3]), L = x => `log<sub>${b}</sub>(${x})`, c = `1/${p} log_${b}(m) + 1/${q} log_${b}(n) - ${r} log_${b}(k)`; return Q(16, {
+                        p: `Expand the logarithmic expression completely.`, eq: `${L(F(`<sup>${p}</sup>√m · <sup>${q}</sup>√n`, `k<sup>${r}</sup>`))}`,
+                        ch: `(1/${p}) ${L('m')} + (1/${q}) ${L('n')} − ${r} ${L('k')}`,
+                        bad: [`${p} ${L('m')} + ${q} ${L('n')} − ${r} ${L('k')}`, `(1/${p}) ${L('m')} · (1/${q}) ${L('n')} ÷ ${r} ${L('k')}`, `(${p}/${b}) ${L('m')} + (${q}/${b}) ${L('n')} − (${r}/${b}) ${L('k')}`],
+                        canon: c, acc: [c, c.replace(/1\/(\d)/g, '(1/$1)')],
+                        h: [`Use the quotient and product rules to split the logarithm.`, `Rewrite radicals as powers: <sup>${p}</sup>√m = m<sup>1/${p}</sup>.`],
+                        s: [`Split: ${L(`<sup>${p}</sup>√m`)} + ${L(`<sup>${q}</sup>√n`)} − ${L(`k<sup>${r}</sup>`)}.`, `Write roots as powers: ${L(`m<sup>1/${p}</sup>`)} + ${L(`n<sup>1/${q}</sup>`)} − ${L(`k<sup>${r}</sup>`)}.`, `Move exponents to the front: (1/${p}) ${L('m')} + (1/${q}) ${L('n')} − ${r} ${L('k')}.`]
+                    });
+                },
+                17: () => {
+                    const p = pk([{ d: 3, a: 2, b: -5 }, { d: 9, a: 1, b: -10 }]); return Q(17, {
+                        p: `Find all valid real solutions of the equation (base 10).`, eq: `log(x + ${p.d}) + log(x) = 1`,
+                        ch: `x = ${p.a} only`, bad: [`x = ${m(p.b)} and x = ${p.a}`, `x = ${m(p.b)} only`, `x = 10`], canon: `${p.a}`, acc: [`${p.a}`, `x=${p.a}`],
+                        h: [`Combine: log(x(x + ${p.d})) = 1.`, `Rewrite as x² + ${p.d}x = 10, then reject any root with x ≤ 0.`],
+                        s: [`log(x(x + ${p.d})) = 1.`, `x² + ${p.d}x − 10 = 0, so (x − ${p.a})(x + ${-p.b}) = 0.`, `log(x) needs x > 0, so reject x = ${m(p.b)}. Only x = ${p.a} works.`]
+                    });
+                },
+                18: () => {
+                    const r = pk([4, 8]), e = Math.log2(r); return Q(18, {
+                        p: `Find all real zeros of m(x).`, eq: `m(x) = 2<sup>2x</sup> − ${1 + r}·2<sup>x</sup> + ${r}`,
+                        ch: `x = 0 and x = ${e}`, bad: [`x = 1 and x = ${r}`, `x = ${e} only`, `x = 0 and x = ${r}`], canon: `0, ${e}`, fn: s => same(nums(s).sort((a, b) => a - b), [0, e]),
+                        h: [`Let u = 2<sup>x</sup>, so the equation is u² − ${1 + r}u + ${r} = 0.`, `Factor (u − 1)(u − ${r}), then solve for x.`],
+                        s: [`u² − ${1 + r}u + ${r} = (u − 1)(u − ${r}) = 0.`, `2<sup>x</sup> = 1 or 2<sup>x</sup> = ${r}.`, `x = 0 or x = ${e}.`]
+                    });
+                },
+                19: () => {
+                    const B = pk([['3', 3], ['2', 2], ['5', 5], ['1/2', .5], ['1/3', 1 / 3]]), inc = B[1] > 1, d = inc ? 'increasing' : 'decreasing', o = inc ? 'decreasing' : 'increasing', T = (x, y) => `g is ${x}, and the graph of g is concave ${y}.`; return Q(19, {
+                        p: `Let f(x) = log<sub>${B[0]}</sub>(x) for x > 0. If g is the inverse of f, which statement about g is true?`, eq: `f(x) = log<sub>${B[0]}</sub>(x),  g = f<sup>−1</sup>`,
+                        ch: T(d, 'up'), bad: [T(d, 'down'), T(o, 'up'), T(o, 'down')], canon: `g is ${d} and concave up`,
+                        fn: s => { const t = s.toLowerCase(); return t.includes(d) && !t.includes(o) && /concave\s*up/.test(t); },
+                        h: [`The inverse of log<sub>${B[0]}</sub>(x) is g(x) = (${B[0]})<sup>x</sup>.`, `Is the base greater than 1 or between 0 and 1? That decides increasing vs. decreasing.`],
+                        s: [`g(x) = (${B[0]})<sup>x</sup>.`, `The base ${B[0]} is ${inc ? 'greater than 1' : 'between 0 and 1'}, so g is ${d}.`, `Every exponential with a positive base is concave up.`]
+                    });
+                },
+                20: () => {
+                    const lg = ri(1, 2) === 1, s = lg ? pk([3, 4, 5]) : pk([2, 3, 5]), r = pk([2, 3]), xs = lg ? [2, 4, 8, 16] : [1, 2, 3, 4], fs = lg ? [s, 2 * s, 3 * s, 4 * s] : [s, s * r, s * r * r, s * r ** 3];
+                    const L = 'Logarithmic growth, because inputs change multiplicatively while outputs change additively.', E = 'Exponential growth, because inputs change additively while outputs change multiplicatively.';
+                    return Q(20, {
+                        p: `Selected values of a function f are shown below. Which statement best describes f?`,
+                        eq: `<table class="t"><tr><th>x</th>${xs.map(x => `<td>${x}</td>`).join('')}</tr><tr><th>f(x)</th>${fs.map(x => `<td>${x}</td>`).join('')}</tr></table>`,
+                        ch: lg ? L : E, bad: lg ? [E, 'Exponential growth, because inputs change multiplicatively while outputs change additively.', 'Logarithmic growth, because inputs change additively while outputs change multiplicatively.'] : [L, 'Logarithmic growth, because inputs change additively while outputs change multiplicatively.', 'Exponential growth, because inputs change multiplicatively while outputs change additively.'],
+                        canon: lg ? 'Logarithmic growth' : 'Exponential growth', fn: t => { t = t.toLowerCase(); return lg ? /log/.test(t) && !/exp/.test(t) : /exp/.test(t) && !/log/.test(t); },
+                        h: lg ? [`x goes 2 → 4 → 8 → 16: it is multiplied by 2 each time.`, `f(x) goes ${fs.join(' → ')}: it adds ${s} each time.`] : [`x goes 1 → 2 → 3 → 4: it adds 1 each time.`, `f(x) goes ${fs.join(' → ')}: it is multiplied by ${r} each time.`],
+                        s: lg ? [`Inputs change multiplicatively (ratio 2).`, `Outputs change additively (+${s}).`, `Equal ratios in x with equal differences in f(x) means logarithmic growth.`] : [`Inputs change additively (+1).`, `Outputs change multiplicatively (×${r}).`, `Equal differences in x with equal ratios in f(x) means exponential growth.`]
+                    });
+                }
+            };
+
+            const initialTopics = Array.isArray(state.mcSelectedTopics) && state.mcSelectedTopics.length > 0
+                ? state.mcSelectedTopics
+                : ALL;
+
+            const S = { sel: new Set(initialTopics), mode: 'infinite', len: 15, fmt: 'mc', qs: [], i: 0, pick: null, hints: 0, done: false, streak: 0, ok: 0, tried: 0, res: [] };
+            let deck = [];
+            const pool = () => S.sel.size ? [...S.sel] : ALL.slice();
+            const nextTopic = () => { if (!deck.length) deck = shuf(pool()); return deck.pop(); };
+            const isTest = () => S.mode === 'test';
+
+            function buildMatrix() {
+                $('grid').innerHTML = CURR.map(u => `<div class="mc-unit"><div class="mc-uh"><b>${u.t}</b><button type="button" class="mc-link" data-unit="${u.id}" onclick="MC.toggleUnit('${u.id}')"></button></div>${u.tp.map(t => `<label class="mc-tp"><input type="checkbox" data-t="${t.id}" onchange="MC.toggleTopic(${t.id})"><span>${t.t}${t.enr ? ' <em class="mc-enr" title="Enrichment: may go beyond the AP Precalculus course framework">enrichment</em>' : ''}</span></label>`).join('')}</div>`).join('');
+                syncMatrix(true);
+            }
+            function syncMatrix(skipSave = false) {
+                deck = [];
+                document.querySelectorAll('#mc-grid [data-t]').forEach(c => { c.checked = S.sel.has(+c.dataset.t); });
+                document.querySelectorAll('#mc-grid [data-unit]').forEach(b => { const u = CURR.find(x => x.id === b.dataset.unit); b.textContent = u.tp.every(t => S.sel.has(t.id)) ? 'Clear unit' : 'Select unit'; });
+                const n = S.sel.size;
+                $('topB').textContent = `Topics (${n})`;
+                $('scopeL').textContent = n === 20 || n === 0 ? 'All 20 topics' : n === 1 ? meta([...S.sel][0]).t : `${n} topics selected`;
+                state.mcSelectedTopics = [...S.sel];
+                if (!skipSave) saveAllState();
+            }
+            function applySavedTopics(arr) {
+                S.sel = new Set(arr.length ? arr : ALL);
+                syncMatrix(true);
+            }
+            function toggleTopic(id) { S.sel.has(id) ? S.sel.delete(id) : S.sel.add(id); syncMatrix(); }
+            function toggleUnit(uid) { const u = CURR.find(x => x.id === uid), all = u.tp.every(t => S.sel.has(t.id)); u.tp.forEach(t => all ? S.sel.delete(t.id) : S.sel.add(t.id)); syncMatrix(); }
+            function selAll(on) { on ? ALL.forEach(i => S.sel.add(i)) : S.sel.clear(); syncMatrix(); }
+            function toggleMatrix() { $('matrix').classList.toggle('hidden'); }
+
+            function setMode(md) { S.mode = md; $('mI').setAttribute('aria-pressed', md === 'infinite'); $('mT').setAttribute('aria-pressed', md === 'test'); $('slW').classList.toggle('hidden', md !== 'test'); $('stat').classList.toggle('hidden', md === 'test'); startSession(); }
+            function setFmt(f) { S.fmt = f; $('fM').setAttribute('aria-pressed', f === 'mc'); $('fF').setAttribute('aria-pressed', f === 'frq'); syncPanel(); }
+            function setLen(v) { S.len = parseInt(v, 10) || 15; $('lenT').textContent = S.len; }
+            function startSession() {
+                S.streak = S.ok = S.tried = 0; stats(); S.qs = []; S.i = 0; S.res = []; deck = [];
+                const n = isTest() ? S.len : 1; for (let k = 0; k < n; k++) S.qs.push(G[nextTopic()]());
+                $('report').classList.add('hidden'); $('bench').classList.remove('hidden'); show();
+            }
+            function syncPanel() {
+                $('mcP').classList.toggle('hidden', S.fmt !== 'mc'); $('frqP').classList.toggle('hidden', S.fmt === 'mc');
+                if (S.fmt === 'frq' && !S.done && state.activeTab === 'mathcraft') $('frq').focus();
+            }
+            function show() {
+                const q = S.qs[S.i]; S.pick = null; S.hints = 0; S.done = false;
+                $('uB').textContent = `Unit ${q.u} · ${q.t}`; $('cB').textContent = q.calc;
+                $('nB').textContent = isTest() ? `Question ${S.i + 1} of ${S.qs.length}` : `Problem ${S.i + 1}`;
+                $('pr').innerHTML = q.p; $('eq').innerHTML = q.eq;
+                $('hs').innerHTML = ''; $('hintB').disabled = false; $('hintB').textContent = 'Hint (2 left)'; $('hintB').classList.toggle('hidden', isTest());
+                $('mc').innerHTML = q.ch.map((c, k) => `<button type="button" class="mc-opt" id="mc-o${k}" onclick="MC.choose(${k})"><i>${'ABCD'[k]}</i><span>${c}</span></button>`).join('');
+                $('frq').value = ''; $('frq').disabled = false; $('chk').disabled = false;
+                $('nx').disabled = isTest(); $('nx').textContent = isTest() && S.i + 1 >= S.qs.length ? 'Finish test' : 'Next';
+                $('sol').classList.add('hidden'); syncPanel();
+            }
+            function hint() {
+                const q = S.qs[S.i]; if (S.hints >= 2 || isTest()) return;
+                $('hs').insertAdjacentHTML('beforeend', `<div class="mc-hint"><b>Hint ${S.hints + 1}</b>${q.h[S.hints]}</div>`); S.hints++;
+                const left = 2 - S.hints; $('hintB').textContent = left ? `Hint (${left} left)` : 'No hints left'; $('hintB').disabled = !left;
+            }
+            function choose(k) { if (S.done) return; S.pick = k; document.querySelectorAll('#mc-mc .mc-opt').forEach((b, j) => b.classList.toggle('sel', j === k)); }
+            function ins(sym) { const el = $('frq'); if (el.disabled) return; const a = el.selectionStart ?? el.value.length, b = el.selectionEnd ?? el.value.length; el.value = el.value.slice(0, a) + sym + el.value.slice(b); el.focus(); el.selectionStart = el.selectionEnd = a + sym.length; }
+            function check() {
+                if (S.done) return; const q = S.qs[S.i]; let ok, ua;
+                if (S.fmt === 'mc') {
+                    if (S.pick === null) return showToast('Choose A, B, C or D first.');
+                    ok = S.pick === q.ci; ua = q.ch[S.pick];
+                    if (!isTest()) document.querySelectorAll('#mc-mc .mc-opt').forEach((b, j) => { b.classList.remove('sel'); if (j === q.ci) b.classList.add('ok'); else if (j === S.pick) b.classList.add('no'); });
+                } else {
+                    const raw = $('frq').value.trim(); if (!raw) return showToast('Type an answer first.');
+                    ok = grade(q, raw); ua = esc(raw); $('frq').disabled = true;
+                }
+                S.done = true; $('chk').disabled = true; $('nx').disabled = false;
+                S.res[S.i] = { q, ok, ua };
+                if (isTest()) return;
+                S.tried++; ok ? (S.ok++, S.streak++) : (S.streak = 0); stats(); pushLog(q, ok);
+                const shown = S.fmt === 'mc' ? q.correct : esc(q.canon);
+                $('fb').className = 'mc-fb ' + (ok ? 'y' : 'n');
+                $('fb').innerHTML = `<b>${ok ? 'Correct' : 'Not quite'}</b><br><span>Answer: ${shown}</span>`;
+                $('st').innerHTML = q.s.map((t, k) => `<div class="mc-step"><i>${k + 1}</i><div>${t}</div></div>`).join('');
+                $('same').classList.remove('hidden'); $('sol').classList.remove('hidden');
+            }
+            function stats() { $('sk').textContent = S.streak; $('ac').textContent = `${S.ok}/${S.tried} (${S.tried ? Math.round(100 * S.ok / S.tried) : 0}%)`; }
+            function next() {
+                if (isTest()) { if (!S.done) return showToast('Answer this question first.'); if (S.i + 1 >= S.qs.length) return report(); S.i++; return show(); }
+                if (S.i + 1 >= S.qs.length) S.qs.push(G[nextTopic()]()); S.i++; show();
+            }
+            function sameTopic() { const q = S.qs[S.i]; S.qs.splice(S.i + 1, 0, G[q.id]()); S.i++; show(); }
+            function report() {
+                $('bench').classList.add('hidden'); $('report').classList.remove('hidden');
+                const tot = S.qs.length, right = S.res.filter(r => r && r.ok).length, pct = Math.round(100 * right / tot);
+                $('rS').textContent = `${right}/${tot} (${pct}%)`; $('rA').textContent = pct >= 82 ? 5 : pct >= 68 ? 4 : pct >= 54 ? 3 : pct >= 40 ? 2 : 1;
+                $('rv').innerHTML = S.res.map((r, i) => `<div class="mc-li"><span class="mc-tag ${r.ok ? 'y' : 'n'}">${r.ok ? 'Correct' : 'Missed'}</span><b>#${i + 1} · ${r.q.t}</b><div style="margin:6px 0;color:var(--mc-mu)">${r.q.eq}</div>Your answer: <b>${r.ua}</b><br>Correct: <b>${S.fmt === 'mc' ? r.q.correct : esc(r.q.canon)}</b><details><summary>Worked solution</summary>${r.q.s.map((t, k) => `<div class="mc-step" style="margin-top:6px"><i>${k + 1}</i><div>${t}</div></div>`).join('')}</details></div>`).join('');
+                S.res.forEach(r => pushLog(r.q, r.ok, true)); renderLog();
+            }
+
+            let nt;
+            function saveNotes(v) {
+                clearTimeout(nt);
+                $('nSt').textContent = 'Saving…';
+                nt = setTimeout(() => {
+                    state.mcNotes = v;
+                    saveAllState();
+                    $('nSt').textContent = 'Saved';
+                }, 350);
+            }
+            function pushLog(q, ok, skip) {
+                state.mcLog.unshift({ t: q.t, a: q.canon, ok, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+                state.mcLog = state.mcLog.slice(0, 40);
+                saveAllState();
+                if (!skip) renderLog();
+            }
+            function clearLog() {
+                state.mcLog = [];
+                saveAllState();
+                renderLog();
+            }
+            function renderLog() {
+                const l = state.mcLog || [];
+                $('log').innerHTML = l.length
+                    ? l.map(x => `<div class="mc-li"><b style="color:${x.ok ? 'var(--mc-ok)' : 'var(--mc-bad)'}">${x.ok ? '✓' : '✗'}</b> ${esc(x.t)} <span style="float:right;color:var(--mc-mu)">${esc(x.time)}</span></div>`).join('')
+                    : '<small style="color:var(--mc-mu)">Answered problems appear here.</small>';
+            }
+
+            const KEYS = ['^', '/', '(', ')', '−', '∞', '∪', 'π', '√'];
+            $('keys').innerHTML = KEYS.map(k => `<button type="button" onclick="MC.ins('${k}')">${k}</button>`).join('') + `<button type="button" onclick="document.getElementById('mc-frq').value='';document.getElementById('mc-frq').focus()">Clear</button>`;
+
+            window.addEventListener('keydown', e => {
+                if (state.activeTab !== 'mathcraft') return;
+                if (e.ctrlKey || e.metaKey || e.altKey) return;
+                const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+                if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+                const k = e.key.toLowerCase();
+                if (S.fmt === 'mc' && !S.done) {
+                    const j = '1234'.indexOf(k);
+                    const l = 'abcd'.indexOf(k);
+                    const x = j >= 0 ? j : l;
+                    if (x >= 0 && k.length === 1) choose(x);
+                }
+                if (k === 'h' && !isTest()) hint();
+                if (e.key === 'Enter') { e.preventDefault(); S.done ? next() : check(); }
+            });
+
+            $('notes').value = state.mcNotes;
+            buildMatrix();
+            renderLog();
+            startSession();
+
+            window.MC = {
+                S, setMode, setFmt, setLen, startSession, toggleMatrix, selAll, toggleUnit, toggleTopic,
+                hint, choose, ins, check, next, sameTopic, saveNotes, clearLog, renderLog, applySavedTopics
+            };
+        })();
+
+        /* =========================================================
+           6. INITIALIZATION & GLOBAL EVENT LISTENERS
+           ========================================================= */
+        document.addEventListener('DOMContentLoaded', () => {
+            initStarfield();
+
+            // Navigation Tabs
+            document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+            });
+
+            // Global delegation for checking off assignments anywhere (spotlight, columns, or calendar)
+            document.body.addEventListener('click', (e) => {
+                const toggleBtn = e.target.closest('.toggle-asg-btn');
+                if (toggleBtn) {
+                    handleToggleAssignment(toggleBtn.dataset.classId, toggleBtn.dataset.asgId);
+                }
+            });
+
+            // Top bar filter buttons
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.filter = btn.dataset.filter;
+                    saveAllState();
+                    renderAllViews();
+                });
+            });
+
+            // Sort toggle button
+            document.getElementById('sort-toggle-btn').addEventListener('click', () => {
+                state.sortByDue = !state.sortByDue;
+                saveAllState();
+                renderAllViews();
+                showToast(state.sortByDue ? 'Sorted by due date' : 'Manual order');
+            });
+
+            // Theme Switcher: Space Cosmos -> Notebook Paper -> Clean Light
+            document.getElementById('theme-toggle-btn').addEventListener('click', () => {
+                const order = ['space', 'notebook', 'modern'];
+                const nextIdx = (order.indexOf(state.theme) + 1) % order.length;
+                state.theme = order[nextIdx];
+                saveAllState();
+                renderAllViews();
+                const names = { space: 'Space Cosmos', notebook: 'Notebook Paper', modern: 'Clean Light' };
+                showToast(`Switched to ${names[state.theme]}`);
+            });
+
+            // Clear All Button
+            document.getElementById('clear-sample-btn').addEventListener('click', () => {
+                openConfirm(
+                    'Clear all classes?',
+                    'This will remove every class and assignment on your board and calendar.',
+                    () => {
+                        state.classes = [];
+                        saveAllState();
+                        renderAllViews();
+                        showToast('Board cleared');
+                    }
+                );
+            });
+
+            // Calendar Navigation Controls
+            document.getElementById('cal-prev-btn').addEventListener('click', () => {
+                state.calMonth--;
+                if (state.calMonth < 0) { state.calMonth = 11; state.calYear--; }
+                renderCalendar();
+            });
+            document.getElementById('cal-next-btn').addEventListener('click', () => {
+                state.calMonth++;
+                if (state.calMonth > 11) { state.calMonth = 0; state.calYear++; }
+                renderCalendar();
+            });
+            document.getElementById('cal-today-btn').addEventListener('click', () => {
+                const now = new Date();
+                state.calYear = now.getFullYear();
+                state.calMonth = now.getMonth();
+                state.calSelectedDate = todayISO;
+                renderCalendar();
+            });
+            document.getElementById('cal-quick-add-btn').addEventListener('click', () => {
+                openAssignmentModal(null, null, state.calSelectedDate);
+            });
+
+            // Class Modal controls
+            document.getElementById('open-add-class-btn').addEventListener('click', () => openClassModal());
+            document.getElementById('close-class-modal').addEventListener('click', closeClassModal);
+            document.getElementById('cancel-class-modal').addEventListener('click', closeClassModal);
+
+            document.getElementById('class-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const id = document.getElementById('edit-class-id').value;
+                const name = document.getElementById('class-name-input').value.trim();
+                if (!name) return;
+
+                if (id) {
+                    const cls = state.classes.find(c => c.id === id);
+                    if (cls) {
+                        cls.name = name;
+                        cls.color = state.selectedColor;
+                        showToast('Class updated');
+                    }
+                } else {
+                    state.classes.push({
+                        id: 'cls-' + Date.now(),
+                        name,
+                        color: state.selectedColor,
+                        assignments: []
+                    });
+                    showToast(`Added "${name}"`);
+                }
+
+                saveAllState();
+                closeClassModal();
+                renderAllViews();
+            });
+
+            // Assignment Modal controls
+            document.getElementById('close-assignment-modal').addEventListener('click', closeAssignmentModal);
+            document.getElementById('cancel-assignment-modal').addEventListener('click', closeAssignmentModal);
+
+            document.getElementById('assignment-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const classId = document.getElementById('assignment-class-select').value;
+                const asgId = document.getElementById('edit-assignment-id').value;
+                const title = document.getElementById('assignment-title-input').value.trim();
+                const dueDate = document.getElementById('assignment-due-input').value;
+                const notes = document.getElementById('assignment-notes-input').value.trim();
+
+                const cls = state.classes.find(c => c.id === classId);
+                if (!cls || !title) return;
+
+                if (asgId) {
+                    // Check if user moved assignment to another class
+                    let existing = cls.assignments.find(a => a.id === asgId);
+                    if (!existing) {
+                        for (const other of state.classes) {
+                            const idx = other.assignments.findIndex(a => a.id === asgId);
+                            if (idx >= 0) {
+                                existing = other.assignments.splice(idx, 1)[0];
+                                cls.assignments.push(existing);
+                                break;
+                            }
+                        }
+                    }
+                    if (existing) {
+                        existing.title = title;
+                        existing.dueDate = dueDate;
+                        existing.notes = notes;
+                        showToast('Assignment updated');
+                    }
+                } else {
+                    cls.assignments.push({
+                        id: 'asg-' + Date.now(),
+                        title,
+                        dueDate,
+                        notes,
+                        completed: false
+                    });
+                    showToast('Assignment saved');
+                }
+
+                if (dueDate) {
+                    state.calSelectedDate = dueDate;
+                    const [y, m] = dueDate.split('-').map(Number);
+                    state.calYear = y;
+                    state.calMonth = m - 1;
+                }
+
+                saveAllState();
+                closeAssignmentModal();
+                renderAllViews();
+            });
+
+            // Confirmation Modal controls
+            document.getElementById('confirm-cancel-btn').addEventListener('click', closeConfirm);
+            document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+                if (typeof confirmCallback === 'function') confirmCallback();
+                closeConfirm();
+            });
+
+            // Activate saved tab & render everything immediately
+            switchTab(state.activeTab);
+            initMemoryBank();
+        });
+    </script>
+</body>
+</html>
